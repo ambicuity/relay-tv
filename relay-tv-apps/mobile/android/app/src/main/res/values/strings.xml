@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Relay TV</string>
+    <string name="title_activity_main">Relay TV</string>
+    <string name="package_name">com.relaytv.mobile</string>
+    <string name="custom_url_scheme">com.relaytv.mobile</string>
+    <string name="playback_channel">Playback</string>
+    <string name="playback_play">Play</string>
+    <string name="playback_pause">Pause</string>
+    <string name="search_label">Relay TV</string>
+    <string name="search_hint">Search channels, movies and series</string>
+</resources>

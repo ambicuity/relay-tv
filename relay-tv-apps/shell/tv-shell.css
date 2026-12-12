@@ -1,0 +1,30 @@
+/* TV builds (shell/tv-shell.js: Android TV / Google TV, Samsung Tizen, LG webOS): a remote-control focus ring over the desktop design. */
+#tv-ring { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0;
+  border: 3px solid #ff9f0a; box-shadow: 0 0 0 2px rgba(0, 0, 0, .55), 0 0 24px rgba(255, 159, 10, .45);
+  transition: transform .14s cubic-bezier(.2, .8, .2, 1), width .14s, height .14s, opacity .15s; }
+body.relay-tv { cursor: none; }
+body.relay-tv .tv-focused { filter: brightness(1.12); }
+@media (prefers-reduced-motion: reduce) { #tv-ring { transition: opacity .15s; } }
+/* No window controls on a TV: the main window's traffic lights go (Back closes things instead). */
+body.relay-tv [data-screen-label="Main window"] > div:has(> [title="Close (⌘W)"]) { display: none !important; }
+
+/* ---- 10-foot layout: no desktop window controls, mouse hints or scrollbars ---------------------- */
+body.relay-tv div:has(> [title="Close (⌘W)"]) { display: none !important; }            /* traffic lights (all windows) */
+body.relay-tv div:has(> [title^="Hide Sidebar"]), body.relay-tv div:has(> [title^="Show Sidebar"]) { display: none !important; } /* sidebar toggle pill */
+body.relay-tv div:has(> [title="Back (⌘[)"]) { display: none !important; }            /* back/forward pill: Back key does this */
+body.relay-tv div[style*="clamp(150px, 26%, 260px)"] > div[style*="font-size: 11px"] { display: none !important; } /* ⌘F hint */
+body.relay-tv *::-webkit-scrollbar { display: none !important; }
+body.relay-tv * { scrollbar-width: none !important; }
+/* Focus: the ring (#tv-ring) plus a slight brightening. No scaling: rows clip their content, and an
+   enlarged first card was cut off at the row's edge. */
+
+/* Welcome / add-playlist cards: wide and short for a 16:9 screen, nothing spilling past the card. */
+body.relay-tv #relay-onboarding .ob-card { width: 860px; max-height: calc(100% - 48px); padding: 26px 36px 22px; overflow: auto; }
+body.relay-tv #relay-onboarding .ob-mark { width: 56px; height: 56px; margin-bottom: 12px; }
+body.relay-tv #relay-onboarding .ob-features { flex-direction: row; gap: 12px; }
+body.relay-tv #relay-onboarding .ob-feature { flex: 1; flex-direction: column; align-items: flex-start; }
+
+/* Channel-number entry (shell/channel-number.js): larger for 10-foot viewing, clear of the overscan edge. */
+body.relay-tv #relay-chnum { top: 54px; right: 72px; min-width: 210px; padding: 18px 28px 20px; border-radius: 20px; }
+body.relay-tv #relay-chnum .rcn-num { font-size: 60px; }
+body.relay-tv #relay-chnum .rcn-name { font-size: 19px; max-width: 460px; }

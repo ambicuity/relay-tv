@@ -1,0 +1,36 @@
+/* Phone-as-remote (shell/remote-ui.js): a full-screen remote in the mobile design's dark style. */
+.relay-remote { position: fixed; inset: 0; z-index: 2147482400; display: flex; flex-direction: column; align-items: center; gap: 18px;
+  padding: calc(env(safe-area-inset-top) + 14px) 22px calc(env(safe-area-inset-bottom) + 18px); overflow-y: auto;
+  background: radial-gradient(120% 70% at 50% 0%, #2a2a31 0%, #111114 70%); color: #f2f2f4;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Roboto, sans-serif; -webkit-user-select: none; user-select: none; }
+.relay-remote button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
+.rr-top { width: 100%; display: flex; align-items: center; gap: 10px; }
+.rr-title { flex: 1; text-align: center; font-size: 17px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-icon { display: block; width: 24px; height: 24px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.rr-btn { border: 0; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .1); transition: transform .12s, background .12s; }
+.rr-btn:active { transform: scale(.94); background: rgba(255, 255, 255, .2); }
+.rr-close { width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .08); }
+.rr-close .rr-icon { width: 18px; height: 18px; }
+.rr-now { min-height: 20px; max-width: 100%; font-size: 13px; color: #a1a1aa; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rr-dpad { position: relative; width: min(76vw, 280px); aspect-ratio: 1; border-radius: 50%; background: rgba(255, 255, 255, .07);
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .14); display: grid; grid-template: 1fr 1.2fr 1fr / 1fr 1.2fr 1fr; }
+.rr-dpad .rr-btn { background: transparent; border-radius: 50%; }
+.rr-dpad .rr-btn:active { background: rgba(255, 255, 255, .14); }
+.rr-up { grid-area: 1 / 2; } .rr-left { grid-area: 2 / 1; } .rr-right { grid-area: 2 / 3; } .rr-down { grid-area: 3 / 2; }
+.rr-dpad .rr-ok { grid-area: 2 / 2; margin: 6px; background: #ff9f0a; color: #111; font-size: 17px; font-weight: 700; box-shadow: 0 6px 20px rgba(255, 159, 10, .35); }
+.rr-dpad .rr-ok:active { background: #ffb340; }
+.rr-row { width: min(86vw, 320px); display: flex; justify-content: space-between; gap: 12px; }
+.rr-round { width: 64px; height: 64px; border-radius: 50%; }
+.rr-pill { flex: 1; height: 52px; border-radius: 26px; }
+.rr-text { font-size: 15px; font-weight: 600; }
+.rr-numpad { width: min(86vw, 320px); display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.rr-digit { height: 52px; border-radius: 14px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rr-search { width: min(86vw, 320px); }
+.rr-search input { width: 100%; height: 46px; box-sizing: border-box; border: 0; border-radius: 12px; padding: 0 14px; background: rgba(255, 255, 255, .1); color: #f2f2f4; font: inherit; font-size: 16px; outline: none; }
+.rr-search input::placeholder { color: #8e8e93; }
+.rr-status { margin: 0; font-size: 12px; color: #8e8e93; text-align: center; }
+.rr-status.rr-error { color: #ff6961; }
+.rr-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; max-width: 320px; }
+.rr-empty p { margin: 0; font-size: 16px; line-height: 1.45; }
+.rr-muted { color: #a1a1aa; font-size: 14px !important; }
+.rr-primary { margin-top: 8px; height: 50px; padding: 0 28px; border: 0; border-radius: 25px; background: #ff9f0a; color: #111 !important; font-size: 17px; font-weight: 650; }

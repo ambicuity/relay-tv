@@ -1,0 +1,38 @@
+# OS / editor
+.DS_Store
+*.log
+
+# Docs are never published
+relay-tv-apps/docs/
+
+# Secrets / signing — never commit
+*.jks
+*.keystore
+keystore.properties
+*.env
+play-service-account*.json
+
+# Dependencies & generated output
+node_modules/
+relay-tv-apps/www/
+relay-tv-apps/dist/
+relay-tv-apps/dist-tv/
+relay-tv-apps/test-results/
+relay-tv-apps/playwright-report/
+relay-tv-apps/desktop/dist/
+relay-tv-apps/desktop/build/
+relay-tv-apps/desktop/www/
+relay-tv-apps/desktop/manual-fix/
+relay-tv-apps/desktop/manual-review/
+relay-tv-apps/mobile/www/
+relay-tv-apps/mobile/android/app/build/
+relay-tv-apps/mobile/android/build/
+relay-tv-apps/mobile/android/.gradle/
+relay-tv-apps/mobile/android/local.properties
+relay-tv-apps/mobile/android/keystore/
+relay-tv-apps/mobile/android/app/src/main/assets/public/
+relay-tv-apps/mobile/ios/App/Pods/
+relay-tv-apps/mobile/ios/App/build/
+*.apk
+*.aab
+relay-tv-apps/scripts/dev/

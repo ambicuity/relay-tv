@@ -1,0 +1,102 @@
+/* Profile screens (shell/profiles-ui.js): Who's watching, Manage / Add / Edit Profile, Profile Lock and
+   the PIN pad. One dark full-screen layer that scales from a phone to a TV. */
+.rpf-root {
+  position: fixed; inset: 0; z-index: 2147483000;
+  display: flex; align-items: center; justify-content: center;
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: radial-gradient(120% 90% at 50% 0%, #1d1d24 0%, #0d0d10 60%, #08080a 100%);
+  color: #f4f4f6; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  animation: rpf-in .18s ease-out;
+}
+@keyframes rpf-in { from { opacity: 0; } to { opacity: 1; } }
+.rpf-root * { box-sizing: border-box; }
+/* :where() keeps these resets weaker than the component rules below. */
+:where(.rpf-root) button { font-family: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:where(.rpf-root) button:focus { outline: none; }
+:where(.rpf-root) button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.rpf-panel { width: 100%; max-width: 980px; margin: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(18px, 3.2vh, 34px); }
+.rpf-narrow { max-width: 460px; }
+.rpf-form { max-width: 560px; align-items: stretch; }
+.rpf-center { text-align: center; }
+.rpf-title { margin: 0; font-size: clamp(26px, 4.4vw, 52px); font-weight: 600; letter-spacing: -.01em; text-align: center; }
+.rpf-form .rpf-title, .rpf-narrow .rpf-title { font-size: clamp(24px, 3.4vw, 36px); }
+.rpf-lead { margin: 0; color: #a9a9b3; font-size: 16px; line-height: 1.45; }
+.rpf-kicker { margin: 0; color: #a9a9b3; font-size: 14px; letter-spacing: .02em; }
+
+/* ---- avatar grid -------------------------------------------------------------------------------- */
+.rpf-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 2.4vw, 32px); }
+.rpf-tile { display: flex; flex-direction: column; align-items: center; gap: 12px; width: clamp(104px, 15vw, 190px); padding: 0; background: none; border: 0; }
+.rpf-avatar { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 10%; overflow: hidden; border: 3px solid transparent; transition: border-color .12s, transform .12s; }
+.rpf-avatar svg { display: block; width: 100%; height: 100%; }
+.rpf-name { font-size: clamp(14px, 1.5vw, 20px); color: #a9a9b3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .12s; }
+.rpf-tile:hover .rpf-avatar, .rpf-tile:focus .rpf-avatar, .rpf-tile.tv-focused .rpf-avatar { border-color: #fff; }
+.rpf-tile:hover .rpf-name, .rpf-tile:focus .rpf-name, .rpf-tile.tv-focused .rpf-name { color: #fff; }
+.rpf-tile:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.rpf-current .rpf-name { color: #fff; font-weight: 600; }
+.rpf-add-face { display: flex; align-items: center; justify-content: center; background: #1f1f25; color: #8e8e98; border-color: #2c2c33; }
+.rpf-add-face svg { width: 46%; height: 46%; }
+.rpf-editing .rpf-avatar::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
+.rpf-pen { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; }
+.rpf-pen svg { width: 34%; height: 34%; color: #fff; }
+.rpf-lock { position: absolute; right: 6%; bottom: 6%; width: 22%; height: 22%; padding: 3%; border-radius: 50%; background: rgba(0, 0, 0, .62); color: #fff; display: flex; }
+.rpf-lock svg { width: 100%; height: 100%; }
+
+/* ---- buttons -------------------------------------------------------------------------------------- */
+.rpf-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.rpf-stack { flex-direction: column; align-items: stretch; width: 100%; }
+.rpf-btn { min-height: 46px; padding: 10px 26px; border-radius: 6px; border: 1px solid #6b6b74; background: transparent; font-size: 16px; font-weight: 600; letter-spacing: .02em; color: #d8d8de; }
+.rpf-btn:hover, .rpf-btn:focus, .rpf-btn.tv-focused { background: #fff; color: #0d0d10; border-color: #fff; }
+.rpf-primary { background: #fff; color: #0d0d10; border-color: #fff; }
+.rpf-primary:hover, .rpf-primary:focus, .rpf-primary.tv-focused { background: #dcdce2; }
+.rpf-quiet { border-color: transparent; color: #a9a9b3; }
+.rpf-danger { color: #ff6b6b; border-color: #ff6b6b66; }
+.rpf-danger:hover, .rpf-danger:focus, .rpf-danger.tv-focused { background: #e5484d; border-color: #e5484d; color: #fff; }
+.rpf-delete { align-self: center; margin-top: 4px; padding: 10px 16px; border: 0; background: none; color: #ff6b6b; font-size: 15px; font-weight: 600; border-radius: 6px; }
+.rpf-delete:hover, .rpf-delete:focus, .rpf-delete.tv-focused { background: #e5484d22; }
+
+/* ---- add / edit ----------------------------------------------------------------------------------- */
+.rpf-face-row { display: flex; align-items: center; gap: 20px; }
+.rpf-big { flex: 0 0 auto; width: clamp(92px, 14vw, 132px); }
+.rpf-big .rpf-avatar { border-color: #fff; }
+.rpf-choices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex: 1; }
+.rpf-choice { padding: 0; border: 0; background: none; border-radius: 10%; }
+.rpf-choice .rpf-avatar { border-width: 2px; opacity: .78; }
+.rpf-choice.rpf-picked .rpf-avatar { border-color: #fff; opacity: 1; }
+.rpf-choice:hover .rpf-avatar, .rpf-choice:focus .rpf-avatar, .rpf-choice.tv-focused .rpf-avatar { opacity: 1; border-color: #a9a9b3; transform: scale(1.04); }
+.rpf-input { width: 100%; min-height: 50px; padding: 12px 14px; border-radius: 6px; border: 1px solid #3a3a42; background: #1a1a20; color: #fff; font: inherit; font-size: 18px; }
+.rpf-input:focus { outline: none; border-color: #fff; }
+.rpf-row { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; padding: 12px 16px; border-radius: 8px; border: 1px solid #26262d; background: #15151a; text-align: left; }
+.rpf-row:hover, .rpf-row:focus, .rpf-row.tv-focused { border-color: #8e8e98; background: #1c1c22; }
+.rpf-row-text { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.rpf-row-text b { font-size: 16px; font-weight: 600; }
+.rpf-row-text small { font-size: 13px; color: #9a9aa4; line-height: 1.35; }
+.rpf-chevron { font-size: 26px; color: #8e8e98; line-height: 1; }
+.rpf-switch { flex: 0 0 auto; position: relative; width: 50px; height: 30px; border-radius: 15px; background: #3a3a42; transition: background .15s; }
+.rpf-switch i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.rpf-switch.rpf-on { background: #30d158; }
+.rpf-switch.rpf-on i { transform: translateX(20px); }
+.rpf-status { margin: 0; min-height: 1.3em; font-size: 14px; color: #a9a9b3; text-align: center; }
+.rpf-error { color: #ff6b6b; }
+.rpf-lock-big { display: flex; justify-content: center; }
+.rpf-lock-big .rpf-lock { position: static; width: 64px; height: 64px; padding: 16px; background: #26262d; }
+
+/* ---- PIN pad -------------------------------------------------------------------------------------- */
+.rpf-pin { gap: 18px; }
+.rpf-cells { display: flex; gap: 14px; }
+.rpf-cell { display: flex; align-items: center; justify-content: center; width: clamp(48px, 7vw, 64px); height: clamp(56px, 8vw, 74px); border: 2px solid #4a4a52; border-radius: 6px; font-size: 26px; color: #fff; }
+.rpf-cell.rpf-active { border-color: #fff; }
+.rpf-shake { animation: rpf-shake .32s; }
+@keyframes rpf-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.rpf-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(300px, 100%); }
+.rpf-key { min-height: 56px; border-radius: 8px; border: 1px solid #2c2c33; background: #1a1a20; font-size: 22px; font-weight: 600; }
+.rpf-key:hover, .rpf-key:focus, .rpf-key.tv-focused { background: #fff; color: #0d0d10; border-color: #fff; }
+
+@media (max-width: 520px) {
+  .rpf-grid { gap: 18px 22px; }
+  .rpf-tile { width: calc(50% - 22px); max-width: 150px; }
+  .rpf-face-row { flex-direction: column; }
+  .rpf-choices { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .rpf-root, .rpf-shake, .rpf-avatar, .rpf-switch i { animation: none; transition: none; } }

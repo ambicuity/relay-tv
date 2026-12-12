@@ -1,0 +1,114 @@
+# The only workflow in this repo: no test/lint CI by design.
+# Push a tag like v2.0.1 (or run it by hand) to build a signed AAB and upload it to Google Play.
+name: Play release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      track:
+        description: Play track
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: relay-tv-apps
+    env:
+      RELAY_OPENSUBTITLES_API_KEY: ${{ secrets.RELAY_OPENSUBTITLES_API_KEY }}
+      RELAY_SUBSOURCE_API_KEY: ${{ secrets.RELAY_SUBSOURCE_API_KEY }}
+      RELAY_TMDB_API_KEY: ${{ secrets.RELAY_TMDB_API_KEY }}
+      RELAY_TRAKT_CLIENT_ID: ${{ secrets.RELAY_TRAKT_CLIENT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            relay-tv-apps/package-lock.json
+            relay-tv-apps/mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm --prefix mobile ci
+
+      - name: Build web bundle and sync Capacitor
+        run: |
+          node scripts/build-www.mjs
+          cd mobile && npx cap sync android
+
+      - name: Restore upload keystore
+        working-directory: relay-tv-apps/mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; fi
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 --decode > keystore/relay-release.jks
+          {
+            echo "storeFile=../keystore/relay-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Compute version
+        id: version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then NAME="${GITHUB_REF_NAME#v}"; else NAME="2.0.0-build.${GITHUB_RUN_NUMBER}"; fi
+          # Above the last hand-built versionCode (2); grows with every run.
+          CODE=$((100 + GITHUB_RUN_NUMBER))
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Building versionName=$NAME versionCode=$CODE"
+
+      - name: Build signed AAB
+        working-directory: relay-tv-apps/mobile/android
+        run: ./gradlew --no-daemon bundleRelease -PrelayVersionCode=${{ steps.version.outputs.code }} -PrelayVersionName=${{ steps.version.outputs.name }}
+
+      - name: Upload AAB as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: relay-tv-${{ steps.version.outputs.name }}-aab
+          path: relay-tv-apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      - name: Upload to Google Play
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.relaytv.mobile
+          releaseFiles: relay-tv-apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track || 'internal' }}
+          # 'draft' until the app's first release is live in Play Console, then set the repo variable to 'completed'.
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'draft' }}
+
+      - name: Remove keystore
+        if: always()
+        working-directory: relay-tv-apps/mobile/android
+        run: rm -f keystore/relay-release.jks keystore.properties

@@ -1,0 +1,7 @@
+/* Real video inside the design's Player screen; the design's placeholder caption hides while playing. */
+.relay-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; z-index: 0; }
+body.relay-playing [data-screen-label="Player"] .relay-video + div { opacity: 0; }
+
+/* Keep native video behind the mobile portrait/landscape controls. */
+[data-screen-label="Landscape player"] > .relay-video { pointer-events: none; }
+body.relay-playing [data-screen-label="Landscape player"] > .relay-video + div { color: transparent; }

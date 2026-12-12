@@ -1,0 +1,27 @@
+{
+  "name": "relay-tv-mobile",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Relay TV for Android and iOS (Capacitor)",
+  "scripts": {
+    "sync": "cap sync",
+    "sync:android": "cap sync android",
+    "sync:ios": "cap sync ios",
+    "open:android": "cap open android",
+    "open:ios": "cap open ios",
+    "prebuild:android": "node ../scripts/build-www.mjs",
+    "build:android": "cap sync android && cd android && ./gradlew assembleDebug assembleRelease",
+    "run:android": "cap run android"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.5.3",
+    "@capacitor/ios": "8.5.3",
+    "@capacitor/network": "8.0.1",
+    "@capacitor/status-bar": "8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.3"
+  }
+}

@@ -1,0 +1,21 @@
+/* Mobile shell (Capacitor, Android + iOS). The design draws a 402×874 iPhone
+   mock-up scaled to fit; on a real device we remove the bezel and let the
+   screen fill the viewport. Nothing inside the screen is changed. */
+html, body { background: #f2f2f7 !important; height: 100% !important; }
+#dc-root > div { background: #f2f2f7 !important; }
+div:has(> [data-screen-label="iPhone"]) {
+  transform: none !important; width: 100% !important; height: 100% !important;
+  border-radius: 0 !important; padding: 0 !important; box-shadow: none !important; background: transparent !important;
+}
+[data-screen-label="iPhone"] { border-radius: 0 !important; }
+
+/* The design's landscape player is a 852×380 box rotated inside a portrait phone; on a real
+   device it is sized from the viewport so it fills any screen (the app itself stays portrait). */
+[data-screen-label="Landscape player"] {
+  width: 100vh !important; height: 100vw !important;
+  margin: calc(-50vw) 0 0 calc(-50vh) !important;
+}
+
+/* Android: the real system status bar is shown instead of the design's drawn iPhone status row,
+   Dynamic Island and home indicator (mobile-shell.js). iOS keeps the design's own. */
+html.relay-android [data-relay-fake-chrome] { display: none !important; }

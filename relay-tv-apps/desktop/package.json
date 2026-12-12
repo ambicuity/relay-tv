@@ -1,0 +1,30 @@
+{
+  "name": "relay-tv-desktop",
+  "productName": "Relay TV",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Relay TV for macOS and Windows",
+  "author": "Relay TV",
+  "main": "main.cjs",
+  "scripts": {
+    "prestart": "node ../scripts/build-www.mjs",
+    "start": "electron .",
+    "prebuild:mac": "node ../scripts/build-www.mjs",
+    "build:mac": "electron-builder --mac --config electron-builder.yml",
+    "postbuild:mac": "node ../scripts/verify-desktop-bundle.mjs --platform=mac",
+    "prebuild:win": "node ../scripts/build-www.mjs",
+    "build:win": "electron-builder --win --config electron-builder.yml",
+    "postbuild:win": "node ../scripts/verify-desktop-bundle.mjs --platform=win",
+    "prebuild:all": "node ../scripts/build-www.mjs",
+    "build:all": "electron-builder --mac --win --config electron-builder.yml",
+    "postbuild:all": "node ../scripts/verify-desktop-bundle.mjs --platform=all"
+  },
+  "devDependencies": {
+    "electron": "44.9.2",
+    "electron-builder": "26.15.3"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0"
+  }
+}

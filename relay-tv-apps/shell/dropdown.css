@@ -1,0 +1,69 @@
+/* shell/dropdown.js: anchored menu (desktop) and bottom sheet (phones). */
+.rd-root { position: fixed; inset: 0; z-index: 2147483000; font: 13px/1.3 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+.rd-backdrop { position: absolute; inset: 0; }
+.rd-menu, .rd-sheet, .rd-dialog { position: absolute; display: flex; flex-direction: column; overflow: hidden; }
+.rd-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.rd-item { display: flex; align-items: center; gap: 4px; cursor: default; user-select: none; }
+.rd-check { width: 18px; flex: none; text-align: center; font-size: 11px; }
+.rd-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-detail { flex: none; opacity: .55; font-size: 12px; }
+.rd-empty { padding: 10px 12px; opacity: .6; }
+.rd-search { flex: none; font: inherit; }
+.rd-search:focus-visible { outline: 2px solid #0a84ff; outline-offset: 1px; }
+
+/* Desktop: the designs' glass menu look. */
+.rd-menu { padding: 5px; border-radius: 12px; color: #ececee; background: rgba(46, 46, 54, .82); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%); border: .5px solid rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 16px 50px rgba(0, 0, 0, .5); }
+.rd-menu .rd-item { height: 24px; padding: 0 10px 0 4px; border-radius: 5px; }
+.rd-menu .rd-item.rd-active { background: #0a84ff; color: #fff; }
+.rd-menu .rd-item.rd-current:not(.rd-active) .rd-label { font-weight: 600; }
+.rd-menu .rd-search { height: 26px; margin: 2px 2px 6px; padding: 0 9px; border-radius: 7px; border: .5px solid rgba(255, 255, 255, .18); background: rgba(0, 0, 0, .25); color: #fff; }
+.rd-menu .rd-search::placeholder { color: rgba(255, 255, 255, .45); }
+
+/* Phones: an iOS-style bottom sheet. */
+.rd-sheet-mode .rd-backdrop { background: rgba(0, 0, 0, .35); animation: rd-fade .2s both; }
+.rd-sheet { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-height: 72vh; gap: 8px; animation: rd-rise .25s cubic-bezier(.2, .8, .2, 1) both; font-size: 17px; }
+.rd-sheet .rd-title { padding: 12px 16px 4px; text-align: center; font-size: 13px; font-weight: 600; color: #8e8e93; background: #fff; border-radius: 14px 14px 0 0; margin-bottom: -8px; }
+.rd-sheet .rd-search { margin: 0; height: 36px; padding: 0 12px; border-radius: 10px; border: none; background: #e9e9ee; color: #000; font-size: 16px; }
+.rd-sheet .rd-list { background: #fff; border-radius: 14px; }
+.rd-sheet .rd-title + .rd-list, .rd-sheet .rd-title + .rd-search + .rd-list { border-top-left-radius: 0; border-top-right-radius: 0; }
+.rd-sheet .rd-item { min-height: 50px; padding: 0 16px 0 10px; border-top: .5px solid #e5e5ea; color: #000; }
+.rd-sheet .rd-item:first-child { border-top: none; }
+.rd-sheet .rd-item.rd-current { color: #f9a23b; font-weight: 600; }
+.rd-sheet .rd-item.rd-active, .rd-sheet .rd-item:active { background: #f2f2f7; }
+.rd-sheet .rd-check { color: #f9a23b; font-size: 15px; width: 26px; }
+.rd-sheet .rd-cancel { flex: none; height: 56px; border: none; border-radius: 14px; background: #fff; color: #007aff; font: 600 17px/1 inherit; font-family: inherit; }
+@keyframes rd-rise { from { transform: translateY(24px); opacity: 0; } }
+@keyframes rd-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rd-sheet, .rd-sheet-mode .rd-backdrop { animation: none; } }
+
+/* dialog(): value entry and sign-in steps. */
+.rd-dialog { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; padding: 18px; gap: 14px; border-radius: 14px; color: #ececee; background: rgba(40, 40, 46, .96); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%); border: .5px solid rgba(255, 255, 255, .2); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }
+.rd-dialog-mode .rd-backdrop { background: rgba(0, 0, 0, .3); }
+.rd-form-body { display: flex; flex-direction: column; gap: 10px; }
+.rd-form-title { font-size: 15px; font-weight: 700; }
+.rd-form-message { font-size: 13px; line-height: 1.45; opacity: .8; white-space: pre-line; }
+.rd-form-message:empty, .rd-form-status:empty { display: none; }
+.rd-form-code { align-self: center; padding: 10px 18px; border-radius: 10px; font: 700 26px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; user-select: all; }
+.rd-form-link { align-self: center; color: #0a84ff; font-weight: 600; text-decoration: none; }
+.rd-form-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; opacity: .9; }
+.rd-form-field input { height: 32px; padding: 0 10px; border-radius: 8px; font: 13px/1 inherit; font-family: inherit; }
+.rd-form-field input[type=file] { height: auto; padding: 8px 0; font-size: 12px; }
+.rd-form-field textarea { min-height: 130px; padding: 8px 10px; border-radius: 8px; font: 12px/1.5 ui-monospace, Menlo, monospace; font-family: ui-monospace, Menlo, monospace; resize: vertical; }
+.rd-form-field input:focus-visible, .rd-form-field textarea:focus-visible { outline: 2px solid #0a84ff; outline-offset: 1px; }
+.rd-form-status { font-size: 12.5px; opacity: .75; }
+.rd-form-status.rd-error { color: #ff453a; opacity: 1; }
+.rd-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.rd-btn { min-width: 84px; height: 30px; padding: 0 14px; border-radius: 8px; border: none; font: 600 13px/1 inherit; font-family: inherit; cursor: default; }
+.rd-btn[disabled] { opacity: .45; }
+.rd-dialog .rd-form-code { background: rgba(255, 255, 255, .08); }
+.rd-dialog .rd-form-field input, .rd-dialog .rd-form-field textarea { border: .5px solid rgba(255, 255, 255, .2); background: rgba(0, 0, 0, .25); color: #fff; }
+.rd-dialog .rd-btn { background: rgba(255, 255, 255, .12); color: #fff; }
+.rd-dialog .rd-btn-primary { background: #0a84ff; }
+.rd-sheet.rd-form { padding: 16px; gap: 12px; background: #fff; border-radius: 14px; color: #000; font-size: 15px; }
+.rd-sheet .rd-form-title { text-align: center; font-size: 17px; }
+.rd-sheet .rd-form-code { background: #f2f2f7; font-size: 30px; }
+.rd-sheet .rd-form-field input { height: 40px; border: none; background: #f2f2f7; color: #000; font-size: 16px; }
+.rd-sheet .rd-form-field textarea { border: none; background: #f2f2f7; color: #000; font-size: 13px; }
+.rd-sheet .rd-form-actions { justify-content: stretch; }
+.rd-sheet .rd-btn { flex: 1; height: 44px; border-radius: 12px; background: #f2f2f7; color: #007aff; font-size: 16px; }
+.rd-sheet .rd-btn-primary { background: #007aff; color: #fff; }

@@ -1,0 +1,63 @@
+appId: com.relaytv.desktop
+productName: Relay TV
+copyright: Copyright © 2026 Relay TV
+asar: false
+# Puts native ffmpeg/ffprobe for each target platform/arch into the packaged app (see build/media-binaries.cjs).
+afterPack: build/media-binaries.cjs
+directories:
+  output: dist
+  buildResources: build
+files:
+  - main.cjs
+  - preload.cjs
+  - provider.cjs
+  - storage.cjs
+  - media.cjs
+  - vod-cache.cjs
+  - downloads.cjs
+  - dvr.cjs
+  - logos.cjs
+  - secrets.cjs
+  - vpn.cjs
+  - vpn-openvpn.cjs
+  - vpn-profiles/*.ovpn
+  - xmltv.cjs
+  - pair.cjs
+  - m3u-source.cjs
+  - accounts-vault.cjs
+  - package.json
+  - www/**/*
+mac:
+  category: public.app-category.entertainment
+  # arm64 = Apple silicon (use this on M-series Macs); x64 = Intel Macs (runs under Rosetta with a
+  # "Support Ending for Intel-based Apps" notice on Apple silicon).
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
+  icon: build/icon.png
+  darkModeSupport: true
+  # No Developer ID on this machine: sign ad hoc ("-") so the whole bundle carries a consistent seal.
+  # An unsigned (linker-signed only) arm64 app copied to another Mac is reported as "damaged";
+  # ad hoc signed it gets the normal "unidentified developer" prompt instead.
+  identity: "-"
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+dmg:
+  sign: false
+win:
+  icon: build/icon.png
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+nsis:
+  artifactName: ${productName}-${version}-win-${arch}-setup.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+portable:
+  artifactName: ${productName}-${version}-win-${arch}-portable.${ext}

@@ -1,0 +1,22 @@
+/* Desktop shell (Electron, macOS + Windows). The design draws a macOS "desktop scene"
+   (fake menu bar/desktop with a draggable window). Inside the real app we pin the
+   design's own full-screen state so its window IS the app window, hide its fake
+   traffic lights (macOS shows real ones in the same spot) and let the sidebar's empty
+   areas move the OS window, as the design's own drag behaviour does. */
+/* Only the main window's fake traffic lights are replaced by the real ones; the Settings window keeps its own close control. */
+body.relay-electron.relay-mac [data-screen-label="Main window"] > div:has(> [title="Close (⌘W)"]) { display: none !important; }
+body.relay-electron [data-screen-label="Main window"] aside { -webkit-app-region: drag; }
+body.relay-electron [data-screen-label="Main window"] aside * { -webkit-app-region: no-drag; }
+body.relay-electron [data-screen-label="Main window"] aside > div[data-drag="1"] { -webkit-app-region: drag; }
+/* Window drag regions ignore stacking: while the player, a detail page, a sheet/alert or a menu
+   (z-index 96) covers the sidebar, its drag area would swallow clicks on that overlay (the player's
+   Back button sits right over it), so the sidebar stops moving the window until the overlay closes. */
+body.relay-electron:has([data-screen-label="Player"], [data-screen-label="Detail"], [data-screen-label="Sheet"], [data-screen-label="Alert"], [data-screen-label="PIN"], [style*="z-index: 96"]) [data-screen-label="Main window"] aside,
+body.relay-electron:has([data-screen-label="Player"], [data-screen-label="Detail"], [data-screen-label="Sheet"], [data-screen-label="Alert"], [data-screen-label="PIN"], [style*="z-index: 96"]) [data-screen-label="Main window"] aside > div[data-drag="1"] { -webkit-app-region: no-drag; }
+/* In the design's full-screen state its main window sits at z-index 89, above its own
+   Settings (40) and About (85) windows; inside the app those must float above it. */
+body.relay-electron [data-screen-label="Settings window"] { z-index: 90 !important; }
+/* A sheet is modal to the main window (the design brings that window forward when windowed);
+   while one is open, Settings drops behind the full-screen main window and its sheet overlay. */
+body.relay-electron.relay-sheet-open [data-screen-label="Settings window"] { z-index: 88 !important; }
+body.relay-electron [data-screen-label="About"] { z-index: 91 !important; }

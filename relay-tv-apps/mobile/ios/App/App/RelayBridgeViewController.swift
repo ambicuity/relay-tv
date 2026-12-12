@@ -1,0 +1,8 @@
+import Capacitor
+
+class RelayBridgeViewController: CAPBridgeViewController {
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(RelayStorePlugin())
+        bridge?.registerPluginInstance(RelayDownloadsPlugin())
+    }
+}

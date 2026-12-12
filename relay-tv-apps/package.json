@@ -1,0 +1,38 @@
+{
+  "name": "relay-tv-apps",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Relay TV — native app shells (macOS, Windows, Android, iOS) built 1:1 from the Claude Design prototypes in the parent folder.",
+  "type": "module",
+  "scripts": {
+    "test:unit": "npm run build:www && node --test tests/unit/*.test.cjs",
+    "build:www": "node scripts/build-www.mjs",
+    "build:icon": "node scripts/build-icon.mjs",
+    "build:tv-web": "node scripts/build-tv-web.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test:web": "playwright test --project=web-desktop --project=web-mobile",
+    "test:electron": "playwright test --project=electron",
+    "test:android": "playwright test --project=android",
+    "test": "playwright test",
+    "desktop:dev": "npm --prefix desktop start",
+    "desktop:build:mac": "npm --prefix desktop run build:mac",
+    "desktop:build:win": "npm --prefix desktop run build:win",
+    "desktop:verify": "node scripts/verify-desktop-bundle.mjs",
+    "mobile:sync": "npm --prefix mobile run sync",
+    "mobile:build:android": "npm --prefix mobile run build:android",
+    "test:live": "playwright test --project=electron-live",
+    "provider:check": "node scripts/check-provider.mjs"
+  },
+  "devDependencies": {
+    "@babel/standalone": "7.29.0",
+    "@playwright/test": "1.64.1",
+    "lucide-static": "0.469.0",
+    "mpegts.js": "1.8.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}

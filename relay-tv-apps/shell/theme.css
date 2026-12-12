@@ -1,0 +1,29 @@
+/* The design's original colors are CSS variable fallbacks, so Dark restores the
+   original palette exactly. Only neutral interface colors receive Light tokens. */
+html[data-relay-theme="dark"] { color-scheme: dark; }
+html[data-relay-theme="light"] { color-scheme: light; background: #f8f8fa; }
+html[data-relay-theme="light"] body { background: #f8f8fa; color: #202027; }
+html[data-relay-theme="light"] input::placeholder { color: #64646f; }
+html[data-relay-theme="light"] input { caret-color: #202027; }
+/* Video controls, title backdrops and cover art are deliberately cinematic in
+   either appearance. Neither images nor the video element receives a filter. */
+[data-screen-label="Home"],
+[data-screen-label="Detail"],
+[data-screen-label="Player"],
+[data-relay-media-surface] { color: #ececee; color-scheme: dark; }
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] {
+  --ob-dot: rgba(28,28,34,.22);
+  background: #eeeef2;
+  color: #202027;
+}
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-card {
+  background: #f8f8fa;
+  border-color: rgba(28,28,34,.14);
+  box-shadow: 0 30px 90px rgba(28,28,34,.16);
+}
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-feature { background: rgba(28,28,34,.04); }
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-feature b { color: #202027; }
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-feature span,
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-lead,
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-secondary,
+html[data-relay-theme="light"] #relay-onboarding[data-theme="desktop"] .ob-footnote { color: #555560; }

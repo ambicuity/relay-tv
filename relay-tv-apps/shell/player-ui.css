@@ -1,0 +1,142 @@
+/* Shared player overlay (desktop, mobile portrait, mobile landscape). Glass styling matches the
+   designs' own controls; everything is pointer/touch adaptive and sized from the host box. */
+:root {
+  --rp-glass: rgba(40, 40, 46, .38);
+  --rp-glass-strong: rgba(24, 24, 30, .97);
+  --rp-border: rgba(255, 255, 255, .22);
+  --rp-fg: #f2f2f4;
+  --rp-dim: #b4b4bb;
+  --rp-accent: #0a84ff;
+  --rp-blur: blur(24px) saturate(190%) brightness(1.08);
+  --rp-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), inset 0 -1px 0 rgba(0, 0, 0, .15), 0 6px 20px rgba(0, 0, 0, .3);
+  --rp-safe-top: env(safe-area-inset-top, 0px);
+  --rp-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+.relay-video { transition: filter .12s linear; will-change: transform; }
+.relay-video::cue { background: rgba(0, 0, 0, .68); color: #fff; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif; font-weight: 500; line-height: 1.3; }
+
+/* Gesture layer: sits on the video, below the designs' own controls. */
+.rp-gestures { position: absolute; inset: 0; z-index: 1; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; cursor: inherit; }
+.rp-gestures.rp-dragging { cursor: ns-resize; }
+
+/* Indicators */
+.rp-indicator { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8; min-width: 120px; padding: 12px 16px; border-radius: 16px; background: var(--rp-glass-strong); -webkit-backdrop-filter: var(--rp-blur); backdrop-filter: var(--rp-blur); border: .5px solid var(--rp-border); box-shadow: var(--rp-shadow); color: var(--rp-fg); font-size: 13px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity .12s; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.rp-indicator.rp-show { opacity: 1; }
+.rp-indicator .rp-icon { width: 24px; height: 24px; background: currentColor; -webkit-mask: var(--rp-mask) center/contain no-repeat; mask: var(--rp-mask) center/contain no-repeat; }
+.rp-indicator .rp-bar { width: 120px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.rp-indicator .rp-bar > div { height: 100%; background: #fff; border-radius: 2px; width: 50%; }
+.rp-indicator.rp-seek { font-size: 17px; font-variant-numeric: tabular-nums; }
+.rp-ripple { position: absolute; top: 0; bottom: 0; width: 34%; z-index: 7; pointer-events: none; opacity: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; font-size: 15px; gap: 6px; background: radial-gradient(circle at center, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 70%); transition: opacity .25s; }
+.rp-ripple.rp-left { left: 0; border-radius: 0 50% 50% 0 / 0 100% 100% 0; }
+.rp-ripple.rp-right { right: 0; border-radius: 50% 0 0 50% / 100% 0 0 100%; }
+.rp-ripple.rp-show { opacity: 1; transition: opacity .05s; }
+.rp-ripple .rp-icon { width: 26px; height: 26px; background: currentColor; -webkit-mask: var(--rp-mask) center/contain no-repeat; mask: var(--rp-mask) center/contain no-repeat; }
+
+/* Button clusters */
+.rp-cluster { position: absolute; z-index: 6; display: flex; align-items: center; gap: 8px; transition: opacity .35s; }
+.rp-cluster.rp-hidden { opacity: 0; pointer-events: none; }
+.rp-btn { height: 36px; min-width: 36px; padding: 0 10px; border-radius: 18px; background: var(--rp-glass); -webkit-backdrop-filter: var(--rp-blur); backdrop-filter: var(--rp-blur); border: .5px solid var(--rp-border); box-shadow: var(--rp-shadow); color: var(--rp-fg); display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+.rp-btn:hover { background: rgba(70, 70, 78, .5); }
+.rp-btn { font-family: inherit; }
+.rp-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.rp-btn:active { transform: scale(.96); }
+.rp-btn.rp-on { color: var(--rp-accent); }
+.rp-btn .rp-icon { width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--rp-mask) center/contain no-repeat; mask: var(--rp-mask) center/contain no-repeat; }
+/* Desktop: centred in the top bar, between the design's back button (left) and its audio/AirPlay/more
+   buttons (right), so nothing floats over the picture or the title and transport row. */
+.rp-desktop .rp-cluster.rp-extras { left: 50%; top: 14px; bottom: auto; transform: translateX(-50%); }
+.rp-portrait .rp-cluster.rp-extras { right: 10px; top: 10px; }
+.rp-portrait .rp-btn { height: 32px; min-width: 32px; font-size: 12px; }
+.rp-landscape .rp-cluster.rp-extras { right: 56px; bottom: 60px; }
+
+/* Mobile portrait scrubber (over the design's own thin progress bar) */
+.rp-scrub { position: absolute; left: 12px; right: 12px; bottom: 2px; height: 22px; z-index: 5; touch-action: none; display: flex; align-items: center; }
+.rp-scrub > .rp-track { position: relative; flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .25); }
+.rp-scrub .rp-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 2px; background: #fff; }
+.rp-scrub .rp-knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); transform: scale(.001); transition: transform .15s; }
+.rp-scrub.rp-active .rp-knob, .rp-scrub:hover .rp-knob { transform: scale(1); }
+.rp-scrub .rp-time { position: absolute; right: 0; bottom: 14px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+
+/* Lock layer: above every control; only the lock button reacts. */
+.rp-lock { position: absolute; inset: 0; z-index: 40; display: none; touch-action: none; cursor: default; }
+.rp-lock.rp-show { display: block; }
+.rp-lock .rp-btn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); height: 52px; min-width: 52px; border-radius: 26px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: auto; }
+.rp-lock.rp-peek .rp-btn { opacity: 1; }
+.rp-lock .rp-btn .rp-icon { width: 22px; height: 22px; }
+.rp-locked [data-relay-transport] { opacity: 0 !important; pointer-events: none !important; }
+
+/* Panel (settings / tracks / info): right sheet on wide hosts, bottom sheet on narrow ones. */
+.rp-panel { position: absolute; z-index: 30; display: none; flex-direction: column; background: var(--rp-glass-strong); -webkit-backdrop-filter: var(--rp-blur); backdrop-filter: var(--rp-blur); border: .5px solid var(--rp-border); box-shadow: var(--rp-shadow); color: var(--rp-fg); font-size: 13px; overflow: hidden; animation: rpRise .22s cubic-bezier(.2, .8, .2, 1) both; }
+.rp-panel.rp-show { display: flex; }
+.rp-desktop .rp-panel, .rp-landscape .rp-panel { top: 62px; right: 10px; bottom: 10px; width: 340px; max-width: calc(100% - 20px); border-radius: 20px; }
+.rp-landscape .rp-panel { top: 16px; right: 56px; bottom: 16px; }
+.rp-portrait .rp-panel { left: 0; right: 0; bottom: 0; top: auto; max-height: 100%; border-radius: 20px 20px 0 0; }
+.rp-portrait .rp-panel.rp-tall { position: fixed; top: 18%; }
+.rp-panel-backdrop { position: absolute; inset: 0; z-index: 29; display: none; }
+.rp-panel-backdrop.rp-show { display: block; }
+.rp-panel-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px; font-weight: 700; font-size: 15px; }
+.rp-panel-head .rp-grow { flex: 1; }
+.rp-panel-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 8px; }
+.rp-panel-tabs::-webkit-scrollbar { display: none; }
+.rp-tab { flex: none; height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(255, 255, 255, .08); color: var(--rp-dim); font-weight: 600; font-size: 12px; display: flex; align-items: center; cursor: pointer; }
+.rp-tab.rp-on { background: rgba(255, 255, 255, .18); color: var(--rp-fg); }
+.rp-panel-body { flex: 1; overflow: auto; padding: 0 10px calc(12px + var(--rp-safe-bottom)); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.rp-section { padding: 6px 4px 10px; }
+.rp-section-title { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--rp-dim); padding: 8px 4px 6px; text-transform: uppercase; }
+.rp-row { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 8px; border-radius: 10px; cursor: pointer; }
+.rp-row:hover { background: rgba(255, 255, 255, .08); }
+.rp-row.rp-on { background: rgba(255, 255, 255, .14); }
+.rp-row .rp-grow { flex: 1; min-width: 0; }
+.rp-row .rp-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-row .rp-hint { font-size: 11.5px; color: var(--rp-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-row .rp-icon { width: 18px; height: 18px; flex: none; background: currentColor; -webkit-mask: var(--rp-mask) center/contain no-repeat; mask: var(--rp-mask) center/contain no-repeat; color: var(--rp-dim); }
+.rp-row .rp-check { width: 18px; height: 18px; flex: none; background: var(--rp-accent); -webkit-mask: var(--rp-mask) center/contain no-repeat; mask: var(--rp-mask) center/contain no-repeat; opacity: 0; }
+.rp-row.rp-on .rp-check { opacity: 1; }
+.rp-row.rp-static { cursor: default; }
+.rp-row.rp-static:hover { background: transparent; }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; }
+.rp-chip { height: 32px; padding: 0 12px; border-radius: 16px; background: rgba(255, 255, 255, .1); font-weight: 600; display: flex; align-items: center; cursor: pointer; }
+.rp-chip.rp-on { background: var(--rp-accent); color: #fff; }
+.rp-chip:active { transform: scale(.96); }
+.rp-stepper { display: flex; align-items: center; gap: 10px; }
+.rp-stepper .rp-chip { min-width: 32px; padding: 0; justify-content: center; }
+.rp-field { display: flex; gap: 6px; padding: 4px; }
+.rp-field input { flex: 1; min-width: 0; height: 34px; border-radius: 10px; border: .5px solid var(--rp-border); background: rgba(0, 0, 0, .3); color: var(--rp-fg); padding: 0 10px; font: inherit; outline: none; }
+.rp-field input:focus { border-color: var(--rp-accent); }
+.rp-status { padding: 6px 8px; font-size: 12px; color: var(--rp-dim); line-height: 1.4; }
+.rp-status.rp-error { color: #ff6b6b; }
+.rp-kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 4px 8px; font-variant-numeric: tabular-nums; }
+.rp-kv > div:nth-child(odd) { color: var(--rp-dim); }
+.rp-kv > div:nth-child(even) { text-align: end; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+.rp-keys { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 4px 8px; }
+.rp-keys kbd { font-family: ui-monospace, Menlo, monospace; font-size: 11px; padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, .12); }
+
+/* Toast (used only where the design has no toast of its own) */
+.rp-toast { position: absolute; left: 50%; bottom: calc(18px + var(--rp-safe-bottom)); transform: translateX(-50%); z-index: 45; max-width: calc(100% - 40px); padding: 9px 14px; border-radius: 20px; background: var(--rp-glass-strong); -webkit-backdrop-filter: var(--rp-blur); backdrop-filter: var(--rp-blur); border: .5px solid var(--rp-border); box-shadow: var(--rp-shadow); color: var(--rp-fg); font-weight: 600; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.rp-toast.rp-show { opacity: 1; }
+
+@keyframes rpRise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rp-panel, .rp-indicator, .rp-ripple, .rp-cluster, .rp-toast { animation: none; transition: none; } }
+
+/* Desktop seek bar: time under the pointer while hovering or dragging. */
+.rp-seek-tip { position: absolute; z-index: 9; transform: translateX(-50%); padding: 3px 8px; border-radius: 7px; background: var(--rp-glass-strong); -webkit-backdrop-filter: var(--rp-blur); backdrop-filter: var(--rp-blur); border: .5px solid var(--rp-border); color: var(--rp-fg); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; transition: opacity .12s; }
+.rp-seek-tip.rp-show { opacity: 1; }
+/* Buffering after a seek, a restart or a stall. */
+.rp-spinner { position: absolute; left: 50%; top: 50%; z-index: 4; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .22); border-top-color: #fff; pointer-events: none; opacity: 0; transition: opacity .2s .25s; animation: rp-spin .8s linear infinite; }
+.rp-spinner.rp-show { opacity: 1; }
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rp-spinner { animation-duration: 2.4s; } }
+
+/* Sleep timer: countdown line in the Sleep tab and the cluster pill while a timer runs. */
+.rp-sleep-status { padding: 4px 8px 6px; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-btn.rp-sleep-ind { color: var(--rp-accent); font-variant-numeric: tabular-nums; }
+.rp-btn.rp-sleep-ind span { min-width: 3.2em; text-align: center; }
+
+/* Right-to-left interface languages (dir is set on .rp-root and .rp-lock from shell/i18n.js).
+   Text, rows, chips and the button cluster mirror through flex and logical properties; the side sheet
+   moves to the inline end. Timelines do not mirror: the scrubber, seek tip, skip ripples and key names
+   carry dir="ltr", and the double-tap zones stay physical (left = back, right = forward). */
+.rp-root[dir="rtl"] .rp-section-title { letter-spacing: 0; text-transform: none; }
+.rp-root[dir="rtl"].rp-desktop .rp-panel { right: auto; left: 10px; }
+.rp-root[dir="rtl"].rp-landscape .rp-panel { right: auto; left: 16px; }
+.rp-root[dir="rtl"] .rp-field input[dir="ltr"] { text-align: right; }

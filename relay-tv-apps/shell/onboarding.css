@@ -1,0 +1,91 @@
+/* First-run experience. Lives outside the design; themed after each design's language. */
+#relay-onboarding { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
+#relay-onboarding[hidden] { display: none; }
+#relay-onboarding * { box-sizing: border-box; }
+#relay-onboarding .ob-icon { display: inline-block; width: 1em; height: 1em; background-color: currentColor; -webkit-mask: var(--ob-icon) center / contain no-repeat; mask: var(--ob-icon) center / contain no-repeat; }
+#relay-onboarding .ob-mark svg { display: block; }
+#relay-onboarding .ob-card { display: flex; flex-direction: column; animation: ob-rise .45s cubic-bezier(.2,.8,.2,1) both; }
+#relay-onboarding .ob-step { display: flex; flex-direction: column; flex: 1; min-height: 0; animation: ob-fade .25s ease-out both; }
+#relay-onboarding .ob-kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+#relay-onboarding h1 { margin: 0; letter-spacing: -.02em; line-height: 1.1; }
+#relay-onboarding p { margin: 0; line-height: 1.45; }
+#relay-onboarding .ob-features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#relay-onboarding .ob-feature { display: flex; align-items: center; gap: 14px; }
+#relay-onboarding .ob-feature .ob-icon { font-size: 18px; flex: none; }
+#relay-onboarding .ob-feature-icon { flex: none; display: flex; align-items: center; justify-content: center; }
+#relay-onboarding .ob-feature b { display: block; font-weight: 600; }
+#relay-onboarding .ob-feature span { display: block; }
+#relay-onboarding .ob-actions { display: flex; align-items: center; gap: 12px; }
+#relay-onboarding button { font: inherit; cursor: default; border: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#relay-onboarding button:focus-visible { outline: 2px solid var(--ob-accent); outline-offset: 2px; }
+#relay-onboarding .ob-primary { background: var(--ob-accent); color: #1a1200; font-weight: 600; }
+#relay-onboarding .ob-primary:active { filter: brightness(.9); }
+#relay-onboarding .ob-secondary { background: transparent; color: var(--ob-accent); font-weight: 500; }
+#relay-onboarding .ob-dots { display: flex; gap: 6px; }
+#relay-onboarding .ob-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--ob-dot); transition: width .25s, background .25s; }
+#relay-onboarding .ob-dots i.on { width: 20px; background: var(--ob-accent); }
+#relay-onboarding .ob-footnote { font-size: 12px; }
+/* Language picker (welcome step): small pills in the design's own accent. */
+#relay-onboarding .ob-langs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; }
+#relay-onboarding[data-theme] .ob-langs button.ob-lang { width: auto; height: 26px; padding: 0 11px; font-size: 12px; font-weight: 500; box-shadow: none; }
+#relay-onboarding[data-theme] .ob-langs button.ob-lang.on { font-weight: 600; }
+/* Right-to-left (Arabic, Hebrew): flex rows and text alignment follow dir; Arabic script must not be
+   letter-spaced (it breaks letter joining) and has no case to transform. */
+#relay-onboarding[dir="rtl"] .ob-kicker, #relay-onboarding[dir="rtl"] h1 { letter-spacing: 0; text-transform: none; }
+@keyframes ob-rise { from { opacity: 0; transform: translateY(24px) } to { opacity: 1; transform: none } }
+@keyframes ob-fade { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { #relay-onboarding .ob-card, #relay-onboarding .ob-step { animation: none; } }
+
+/* ---- Desktop theme: the macOS design (dark, glass, 22px radius, orange accent) ---- */
+/* Opaque: the design's own desktop backdrop, so nothing of the app shows through on first run. */
+#relay-onboarding[data-theme="desktop"] { --ob-accent: #ff9f0a; --ob-dot: rgba(255,255,255,.22); background: radial-gradient(120% 90% at 30% 10%, #2d3038 0%, #18191d 60%, #101114 100%); color: #ececee; font-size: 13px; }
+#relay-onboarding[data-theme="desktop"] .ob-card { width: 560px; max-width: calc(100% - 40px); max-height: calc(100% - 40px); padding: 36px 40px 28px; border-radius: 22px; background: #1c1c1f; border: .5px solid rgba(255,255,255,.14); box-shadow: 0 30px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08); }
+#relay-onboarding[data-theme="desktop"] .ob-mark { width: 72px; height: 72px; margin-bottom: 18px; filter: drop-shadow(0 8px 20px rgba(0,0,0,.4)); }
+#relay-onboarding[data-theme="desktop"] .ob-kicker { color: #ff9f0a; margin-bottom: 8px; }
+#relay-onboarding[data-theme="desktop"] h1 { font-size: 26px; font-weight: 700; }
+#relay-onboarding[data-theme="desktop"] .ob-lead { color: #a8a8b0; font-size: 14px; margin-top: 8px; }
+#relay-onboarding[data-theme="desktop"] .ob-features { gap: 4px; margin: 22px 0 6px; }
+#relay-onboarding[data-theme="desktop"] .ob-feature { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); }
+#relay-onboarding[data-theme="desktop"] .ob-feature-icon { width: 36px; height: 36px; border-radius: 10px; background: rgba(255,159,10,.14); color: #ff9f0a; }
+#relay-onboarding[data-theme="desktop"] .ob-feature b { font-size: 13px; color: #ececee; }
+#relay-onboarding[data-theme="desktop"] .ob-feature span { font-size: 12px; color: #a8a8b0; margin-top: 1px; }
+#relay-onboarding[data-theme="desktop"] .ob-actions { margin-top: 24px; }
+#relay-onboarding[data-theme="desktop"] .ob-actions .ob-spacer { flex: 1; }
+#relay-onboarding[data-theme="desktop"] button { height: 34px; padding: 0 20px; font-size: 13px; }
+#relay-onboarding[data-theme="desktop"] .ob-secondary { color: #c6c6cc; padding: 0 10px; }
+#relay-onboarding[data-theme="desktop"] .ob-secondary:hover { color: #ececee; }
+#relay-onboarding[data-theme="desktop"] .ob-footnote { color: #7c7c84; margin-top: 18px; }
+#relay-onboarding[data-theme="desktop"] .ob-langs { justify-content: flex-start; }
+#relay-onboarding[data-theme="desktop"] .ob-langs button.ob-lang { background: rgba(255,255,255,.06); color: #c6c6cc; border: .5px solid rgba(255,255,255,.1); }
+#relay-onboarding[data-theme="desktop"] .ob-langs button.ob-lang:hover { color: #ececee; background: rgba(255,255,255,.1); }
+#relay-onboarding[data-theme="desktop"] .ob-langs button.ob-lang.on { background: rgba(255,159,10,.16); color: #ff9f0a; border-color: rgba(255,159,10,.4); }
+
+/* ---- Mobile theme: the iOS design (light, large title, white cards, orange accent) ---- */
+#relay-onboarding[data-theme="mobile"] { --ob-accent: #ff9f0a; --ob-dot: #d1d1d6; background: #f2f2f7; color: #000; font-size: 15px; align-items: stretch; }
+#relay-onboarding[data-theme="mobile"] .ob-card { width: 100%; padding: 76px 24px 34px; animation: none; }
+#relay-onboarding[data-theme="mobile"] .ob-step { overflow-y: auto; }
+#relay-onboarding[data-theme="mobile"] .ob-mark { width: 88px; height: 88px; margin: 6px auto 20px; filter: drop-shadow(0 10px 24px rgba(0,0,0,.18)); }
+#relay-onboarding[data-theme="mobile"] .ob-kicker { color: #ff9f0a; text-align: center; margin-bottom: 8px; }
+#relay-onboarding[data-theme="mobile"] h1 { font-size: 34px; font-weight: 800; text-align: center; }
+#relay-onboarding[data-theme="mobile"] .ob-lead { color: #6e6e73; font-size: 17px; text-align: center; margin: 10px 8px 0; }
+#relay-onboarding[data-theme="mobile"] .ob-features { gap: 0; margin: 28px 0 0; border-radius: 18px; background: #fff; overflow: hidden; }
+#relay-onboarding[data-theme="mobile"] .ob-feature { padding: 14px 16px; }
+#relay-onboarding[data-theme="mobile"] .ob-feature + .ob-feature { border-top: .5px solid #e5e5ea; }
+#relay-onboarding[data-theme="mobile"] .ob-feature-icon { width: 40px; height: 40px; border-radius: 12px; background: rgba(255,159,10,.16); color: #ff9f0a; }
+#relay-onboarding[data-theme="mobile"] .ob-feature .ob-icon { font-size: 20px; }
+#relay-onboarding[data-theme="mobile"] .ob-feature b { font-size: 16px; }
+#relay-onboarding[data-theme="mobile"] .ob-feature span { font-size: 14px; color: #6e6e73; margin-top: 2px; }
+#relay-onboarding[data-theme="mobile"] .ob-actions { flex-direction: column; margin-top: auto; padding-top: 28px; gap: 6px; }
+#relay-onboarding[data-theme="mobile"] button { width: 100%; height: 52px; font-size: 17px; }
+#relay-onboarding[data-theme="mobile"] .ob-primary { color: #fff; box-shadow: 0 8px 20px rgba(255,159,10,.28); }
+#relay-onboarding[data-theme="mobile"] .ob-secondary { height: 44px; }
+#relay-onboarding[data-theme="mobile"] .ob-dots { justify-content: center; margin-top: 14px; }
+#relay-onboarding[data-theme="mobile"] .ob-footnote { color: #8e8e93; text-align: center; margin-top: 12px; }
+#relay-onboarding[data-theme="mobile"] .ob-langs { margin-top: 18px; }
+#relay-onboarding[data-theme="mobile"] .ob-langs button.ob-lang { background: #fff; color: #3a3a3c; font-size: 13px; height: 30px; }
+#relay-onboarding[data-theme="mobile"] .ob-langs button.ob-lang.on { background: rgba(255,159,10,.16); color: #c77700; }
+
+/* While the first run is in progress and the design's own Add Playlist sheet is open, nothing
+   else of the (demo-filled) app may show behind it: everything but the sheet is kept invisible. */
+body.relay-first-run [data-screen-label="Main window"] > :not(:has([data-screen-label="Sheet"])) { visibility: hidden !important; }
+body.relay-first-run [data-screen-label="iPhone"] > :not([data-screen-label="Add playlist"]) { visibility: hidden !important; }

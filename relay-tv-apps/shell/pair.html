@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Set up Relay TV</title>
+<style>
+  :root { --bg: #f2f2f7; --card: #fff; --fg: #1c1c1e; --muted: #6e6e73; --line: #d1d1d6; --accent: #ff9500; --err: #d70015; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #000; --card: #1c1c1e; --fg: #f2f2f7; --muted: #98989f; --line: #38383a; --accent: #ff9f0a; --err: #ff6961; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, sans-serif; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; letter-spacing: -.02em; }
+  .lead { color: var(--muted); margin: 0 0 20px; }
+  .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .seg { display: flex; background: rgba(118,118,128,.16); border-radius: 9px; padding: 2px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: 0; background: transparent; color: var(--fg); font: inherit; font-size: 14px; font-weight: 600; padding: 7px; border-radius: 7px; }
+  .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea { width: 100%; font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; }
+  textarea { min-height: 88px; resize: vertical; word-break: break-all; }
+  .code { letter-spacing: .3em; font-variant-numeric: tabular-nums; font-size: 22px; text-align: center; }
+  button.send { width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: #1a1200; font: inherit; font-weight: 700; padding: 14px; margin-top: 6px; }
+  button.send:disabled { opacity: .5; }
+  .msg { margin-top: 14px; font-size: 15px; }
+  .msg.err { color: var(--err); }
+  .fine { color: var(--muted); font-size: 13px; margin-top: 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Set up Relay TV</h1>
+  <p class="lead">Enter your playlist here and it is sent to the TV that showed you the code.</p>
+  <form id="form" class="card" autocomplete="off">
+    <div class="seg" role="group" aria-label="Playlist type">
+      <button type="button" id="mode-link" aria-pressed="true">Playlist link</button>
+      <button type="button" id="mode-xtream" aria-pressed="false">Server &amp; login</button>
+    </div>
+    <div id="link-fields">
+      <label for="link">Playlist link (get.php URL from your provider)</label>
+      <textarea id="link" placeholder="http://provider.example:8080/get.php?username=…&amp;password=…" autocapitalize="off" spellcheck="false"></textarea>
+    </div>
+    <div id="xtream-fields" hidden>
+      <label for="server">Server</label>
+      <input id="server" placeholder="http://provider.example:8080" autocapitalize="off" spellcheck="false" inputmode="url">
+      <label for="user">Username</label>
+      <input id="user" autocapitalize="off" spellcheck="false">
+      <label for="pass">Password</label>
+      <input id="pass" type="password">
+    </div>
+    <label for="name">Name on the TV</label>
+    <input id="name" value="My Playlist" maxlength="80">
+    <label for="code">Code shown on the TV</label>
+    <input id="code" class="code" inputmode="numeric" maxlength="7" placeholder="000 000">
+    <button class="send" id="send" type="submit">Send to TV</button>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
+  </form>
+  <p class="fine">This page comes from your TV over your home Wi-Fi; nothing is sent anywhere else. The TV imports the playlist and keeps the login in its protected storage.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var mode = 'link';
+  var $ = function (id) { return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  if (/^\d{6}$/.test(params.get('code') || '')) $('code').value = params.get('code').replace(/(\d{3})(\d{3})/, '$1 $2');
+  function setMode(m) {
+    mode = m;
+    $('mode-link').setAttribute('aria-pressed', String(m === 'link'));
+    $('mode-xtream').setAttribute('aria-pressed', String(m === 'xtream'));
+    $('link-fields').hidden = m !== 'link';
+    $('xtream-fields').hidden = m !== 'xtream';
+  }
+  $('mode-link').addEventListener('click', function () { setMode('link'); });
+  $('mode-xtream').addEventListener('click', function () { setMode('xtream'); });
+  function say(text, error) { var m = $('msg'); m.textContent = text; m.className = 'msg' + (error ? ' err' : ''); }
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var code = $('code').value.replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) return say('Enter the 6-digit code shown on the TV.', true);
+    var name = $('name').value.trim() || 'My Playlist';
+    var connection;
+    if (mode === 'link') {
+      var link = $('link').value.trim();
+      if (!/^https?:\/\//i.test(link) || !/[?&]username=[^&]+/.test(link) || !/[?&]password=[^&]+/.test(link)) return say('Paste the full get.php link, including username and password.', true);
+      connection = { name: name, link: link };
+    } else {
+      var server = $('server').value.trim(), user = $('user').value.trim(), pass = $('pass').value;
+      if (!server || !user || !pass) return say('Fill in the server, username and password.', true);
+      connection = { name: name, url: /^https?:\/\//i.test(server) ? server : 'http://' + server, user: user, pass: pass };
+    }
+    $('send').disabled = true;
+    say('Sending…');
+    fetch('/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, bundle: { v: 1, from: 'a phone or computer browser', connection: connection } }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok && d.ok, error: d.error }; }); })
+      .then(function (r) {
+        if (r.ok) { say('Sent. Your TV is importing the playlist now; you can put your phone away.'); $('form').querySelectorAll('input,textarea,button').forEach(function (x) { x.disabled = true; }); }
+        else { $('send').disabled = false; say(r.error || 'The TV did not accept the setup. Check the code on the TV.', true); }
+      }, function () { $('send').disabled = false; say('The TV could not be reached. Keep the setup screen open on the TV and stay on the same Wi-Fi.', true); });
+  });
+})();
+</script>
+</body>
+</html>

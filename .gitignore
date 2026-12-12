@@ -36,3 +36,6 @@ relay-tv-apps/mobile/ios/App/build/
 *.apk
 *.aab
 relay-tv-apps/scripts/dev/
+
+# Local Play Console upload kit (screenshots, AAB) — not part of the repo
+play-store-assets/

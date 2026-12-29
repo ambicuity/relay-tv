@@ -1,4 +1,4 @@
-// Renders the launch screen (mobile/assets/splash*.png and the iOS Splash image set) from the app
+// Renders the launch screen (mobile/assets/splash*.png, the iOS Splash image set and Android's splash icon) from the app
 // icon with the bundled Chromium. The icon is inlined and decoded first: a page that cannot load it
 // must fail here, not ship a "broken image" launch screen.
 import { chromium } from '@playwright/test';
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const MOBILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'mobile');
 const IMAGE_SET = path.join(MOBILE, 'ios/App/App/Assets.xcassets/Splash.imageset');
+const ANDROID_ICON = path.join(MOBILE, 'android/app/src/main/res/drawable-nodpi/splash_icon.png');
 const SIZE = 2732, ICON_SIZE = 560, BACKGROUND = '#101114';
 const OUTPUTS = [
   ...['splash.png', 'splash-dark.png'].map((f) => path.join(MOBILE, 'assets', f)),
@@ -23,7 +24,10 @@ try {
   await page.locator('img').evaluate((img) => img.decode());
   const png = await page.screenshot();
   await Promise.all(OUTPUTS.map((file) => writeFile(file, png)));
+  // Android centres the icon itself (res/drawable/splash.xml), so it gets the icon alone.
+  await page.evaluate(() => { document.body.style.background = 'transparent'; });
+  await writeFile(ANDROID_ICON, await page.locator('img').screenshot({ omitBackground: true }));
 } finally {
   await browser.close();
 }
-console.log(`[splash] wrote ${OUTPUTS.length} files (${SIZE}×${SIZE})`);
+console.log(`[splash] wrote ${OUTPUTS.length} launch images and the Android icon (${SIZE}×${SIZE})`);

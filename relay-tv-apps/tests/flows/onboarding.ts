@@ -61,6 +61,8 @@ export function onboardingFlows(opts: { sheet: string; importedTitle: string; do
       await expect(ob(page).getByText('You’re ready to watch')).toBeVisible();
       await primary(page).click();
       await expect(ob(page)).toHaveCount(0);
+      // The app reloads itself with the imported library; checking earlier races that reload.
+      await page.waitForFunction(() => !!(window as any).__relayLive, undefined, { timeout: 20_000 });
       const assertFresh = async () => {
         if (opts.mobile) await page.getByText('Live TV', { exact: true }).last().click();
         await expect(page.getByText('Onboarding Provider').first()).toBeVisible();

@@ -57,8 +57,8 @@
   window.__relayHandleBack = handleBack;
 
   // Light icons over dark screens (hero, detail, player), dark icons elsewhere: the design's `sbFg`.
-  function followDesignStatusStyle(bars) {
-    var current = '';
+  function followDesignStatusStyle(bars, followVisibility) {
+    var current = '', hidden = false;
     setInterval(function () {
       var c = findDesignRoot(); if (!c || typeof c.renderVals !== 'function' || c.__relayStatusWrapped) return;
       c.__relayStatusWrapped = true;
@@ -67,6 +67,9 @@
         var values = render();
         var style = String(values.sbFg || '').toLowerCase() === '#fff' ? 'DARK' : 'LIGHT';
         if (style !== current) { current = style; Promise.resolve().then(function () { return bars.setStyle({ style: style, bar: 'StatusBar' }); }).catch(function () {}); }
+        // The design fades its status row out in the full-screen player: the real one follows.
+        var hide = Number(values.chromeOp) === 0;
+        if (followVisibility && hide !== hidden) { hidden = hide; Promise.resolve().then(function () { return hide ? bars.hide({}) : bars.show({}); }).catch(function (err) { warn('SystemBars visibility failed', err); }); }
         return values;
       };
       c.setState({});
@@ -91,8 +94,11 @@
       Promise.resolve().then(function () { return P.SystemBars.show({ bar: 'StatusBar' }); }).catch(function (err) { warn('SystemBars.show failed', err); });
       followDesignStatusStyle(P.SystemBars);
     } else if (P.SystemBars) {
-      // iOS: the design draws its own status bar and home indicator.
-      Promise.resolve().then(function () { return P.SystemBars.hide({}); }).catch(function (err) { warn('SystemBars.hide failed', err); });
+      // iOS: the real status bar and home indicator replace the design's drawn ones, whose clock,
+      // signal and battery never change (mobile-shell.css hides them).
+      document.documentElement.classList.add('relay-ios');
+      Promise.resolve().then(function () { return P.SystemBars.show({}); }).catch(function (err) { warn('SystemBars.show failed', err); });
+      followDesignStatusStyle(P.SystemBars, true);
     } else if (P.StatusBar) {
       Promise.resolve().then(function () { return P.StatusBar.setOverlaysWebView({ overlay: true }); }).catch(function (err) { warn('StatusBar.setOverlaysWebView failed', err); });
       Promise.resolve().then(function () { return P.StatusBar.hide(); }).catch(function (err) { warn('StatusBar.hide failed', err); });

@@ -16,6 +16,6 @@ div:has(> [data-screen-label="iPhone"]) {
   margin: calc(-50vw) 0 0 calc(-50vh) !important;
 }
 
-/* Android: the real system status bar is shown instead of the design's drawn iPhone status row,
-   Dynamic Island and home indicator (mobile-shell.js). iOS keeps the design's own. */
-html.relay-android [data-relay-fake-chrome] { display: none !important; }
+/* Native apps: the real system status bar is shown instead of the design's drawn iPhone status row,
+   Dynamic Island and home indicator (mobile-shell.js). */
+html.relay-android [data-relay-fake-chrome], html.relay-ios [data-relay-fake-chrome] { display: none !important; }

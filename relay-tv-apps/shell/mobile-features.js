@@ -33,7 +33,7 @@
     var first = original[0] || { rows: [] };
     var refreshGroup = original.find(function (g) { return g.title === 'Updates'; });
     var danger = original.find(function (g) { return g.title === 'Danger zone'; });
-    return [
+    var page = [
       { rows: [Object.assign({}, first.rows[0], { value: expired ? 'Expired' : 'Active' }), info('Type', 'list', 'Xtream Codes'), info('Server', 'server', hostOf(lib.playlist.host) || 'Connected')] },
       { title: 'Account', footer: expired ? window.__relayAccount.message() : 'Reported by your provider. Username and password are never shown.', rows: [
         info('Status', expired ? 'circle-alert' : 'circle-check', expired && a && a.trial ? 'Trial expired' : status),
@@ -55,6 +55,7 @@
       window.__relayPairUI && window.__relayPairUI.canSend() ? { title: 'Other devices', footer: 'Copies this playlist, API keys, guide sources, favorites, Continue Watching and Trakt sign-in to a TV on the same Wi-Fi.', rows: [row('Send to TV', 'tv', { isLink: true, click: function () { window.__relayPairUI.sendDialog(); } })] } : null,
       danger || null
     ].filter(Boolean);
+    return window.RelayMobileSettings ? window.RelayMobileSettings.playlistPage(page, a) : page;
   }
 
   // ---- Settings ▸ Integrations (shell/integrations.js) ----------------------------------------------
@@ -227,6 +228,8 @@
       var vpnPick = window.__relayVpnUI && window.__relayVpnUI.selected();
       if (vpnPick && sub === vpnPick.label) return vpnMethodGroups(vpnPick);
       if (sub === 'EPG' && window.__relayXmltvSources) return epgGroups();
+      // Only what this version really does, instead of the design's prototype content.
+      if (L() && window.RelayMobileSettings) out = window.RelayMobileSettings.apply(out, sub, { config: window.__relayConfig, row: settingsRow, open: function (url) { window.open(url, '_blank', 'noopener'); } });
       if (!sub) out = out.map(function (g) { return g.title === 'Integrations' ? integrationsGroup(g) : g.title === 'Network' ? vpnNetworkGroup(g) : g; });
       // Profiles (shell/profiles-ui.js): who is watching, and managing up to four profiles.
       if (!sub && window.__relayProfilesUI && window.__relayProfiles) {
@@ -252,6 +255,16 @@
       }
       return out;
     };
+    if (typeof c.renderVals === 'function') {
+      var renderVals = c.renderVals.bind(c);
+      c.renderVals = function () {
+        var values = renderVals();
+        if (!L() || !window.RelayMobileSettings) return values;
+        if (Array.isArray(values.pBtns)) values.pBtns = window.RelayMobileSettings.playerButtons(values.pBtns);
+        if (values.menu && values.menu.items) values.menu = Object.assign({}, values.menu, { items: window.RelayMobileSettings.menuItems(values.menu.items, function () { c.setState({ menu: null }); window.__relayCatalogUI.refresh(c); }) });
+        return values;
+      };
+    }
     // Downloads and DVR are desktop-only in this version: say so instead of pretending to start them.
     c.download = function (title, h) {
       if (!L()) return download && download(title, h);

@@ -16,7 +16,7 @@
   function setBuffering(on) { if (buffering === on) return; buffering = on; emit('buffering', on); }
   // Media info (real tracks, duration) per VOD source key; the chosen audio track and the start offset
   // of a remuxed stream (remuxed fragments report no duration, so the real position is offset + played).
-  var mediaInfo = Object.create(null), mediaPending = Object.create(null), mediaFailedAt = Object.create(null), audioChoice = Object.create(null), offset = 0;
+  var mediaInfo = Object.create(null), mediaPending = Object.create(null), mediaFailedAt = Object.create(null), audioChoice = Object.create(null), offset = 0, startedAt = 0;
   var PROBE_RETRY_MS = 30 * 1000; // a refused/failed probe is retried only after a pause, never per tick
   var subtitleChoice = Object.create(null); // title key -> subtitle track index, -1 for off, or { external: id }
   var externalSubs = Object.create(null); // title key -> [{ id, label, lang, url }] downloaded this session
@@ -259,6 +259,17 @@
     }
     return root;
   }
+  /** Why the current stream does not play, or '' when nothing is wrong. */
+  function streamErrorMessage(root, blocked) {
+    var error = root.state.streamErr;
+    if (error === 'vpn' || (blocked && !error)) return tr('pl.vpnBlocked', 'This stream is blocked: the VPN is off and the kill switch is on. Connect the VPN, or turn the kill switch off in Settings ▸ Network ▸ VPN.');
+    if (error === 'format') return tr('pl.formatUnsupported', 'This title is in a file format that iPhone cannot play.');
+    if (!error) { root.__relayAccountChecked = false; return ''; }
+    // An expired/inactive provider account explains the failure better than a generic error.
+    var acct = window.__relayAccount;
+    if (acct && !root.__relayAccountChecked) { root.__relayAccountChecked = true; acct.refresh(false).then(function () { root.setState({}); }); }
+    return acct && acct.message() || tr('pl.streamFailed', 'The stream could not be played. Try again or choose another title.');
+  }
   function hookDesktop(root) {
     // Back (⌘[, the toolbar arrow, a trackpad swipe) closes an open player first, like Esc does.
     var designBack = typeof root.back === 'function' ? root.back.bind(root) : null;
@@ -279,15 +290,8 @@
       var values = render();
       var VpnBlocked = window.__relayVpn, blocked = !!(VpnBlocked && VpnBlocked.shouldBlockStreams && VpnBlocked.shouldBlockStreams());
       values.streamErr = !!root.state.player && (!!root.state.streamErr || !!(root.state.prefs || root.state.P || {}).offline || blocked);
-      if (root.state.streamErr === 'vpn' || (blocked && !root.state.streamErr)) {
-        values.streamErrMsg = tr('pl.vpnBlocked', 'This stream is blocked: the VPN is off and the kill switch is on. Connect the VPN, or turn the kill switch off in Settings ▸ Network ▸ VPN.');
-      } else if (root.state.streamErr) {
-        // An expired/inactive provider account explains the failure better than a generic error.
-        var acct = window.__relayAccount;
-        if (acct && !root.__relayAccountChecked) { root.__relayAccountChecked = true; acct.refresh(false).then(function () { root.setState({}); }); }
-        values.streamErrMsg = acct && acct.message() || tr('pl.streamFailed', 'The stream could not be played. Try again or choose another title.');
-      } else root.__relayAccountChecked = false;
-      values.streamRetry = function () { stop(); root.setState({ streamErr: false }); };
+      values.streamErrMsg = streamErrorMessage(root, blocked) || values.streamErrMsg;
+      values.streamRetry = retry;
       // The design builds its DOM right after renderVals; attach the bar once the Player screen exists.
       if (root.state.player) { var draw = function () { renderTransport(values); }; if (typeof setTimeout === 'function') setTimeout(draw, 0); else draw(); } else removeTransport();
       var p = root.state.player, info = p && !p.live ? infoFor(p) : null;
@@ -383,6 +387,7 @@
       var values = render();
       var p = root.state.player, ui = window.__relayPlayerUI;
       if (!p) return values;
+      if (!(root.state.P || {}).offline) values.streamErrMsg = streamErrorMessage(root, false) || values.streamErrMsg;
       if (!p.live) infoFor(p);
       var stopIt = function (e) { if (e && e.stopPropagation) e.stopPropagation(); };
       var openUi = function (section) { return function (e) { stopIt(e); if (ui) ui.open(section); }; };
@@ -395,7 +400,7 @@
       if (Array.isArray(values.landTop)) values.landTop = values.landTop.map(function (b, i) {
         var run = i === 0 ? openUi('subtitles') : i === 1 ? openUi('audio') : function (e) { stopIt(e); castPrompt(); };
         return Object.assign({}, b, { run: run });
-      });
+      }).filter(function (b, i) { return i < 2 || castOffered(); });
       values.landBack = function (e) { stopIt(e); skip(-1); };
       values.landFwd = function (e) { stopIt(e); skip(1); };
       if (!video) return values; // nothing playing (no playlist yet): keep the design's own labels
@@ -415,6 +420,14 @@
     return label ? (screen.getAttribute && screen.getAttribute('data-screen-label') === 'Landscape player' ? screen : label.parentElement) : null;
   }
   function hostKind() { return !root ? null : isMobileRoot ? (root.state.land ? 'landscape' : 'portrait') : 'desktop'; }
+  /** Try Again: from where the title failed, or where it was meant to start if it never opened. */
+  function retry(e) {
+    if (e && e.stopPropagation) e.stopPropagation();
+    var at = video ? position() || startedAt : offset;
+    stop();
+    offset = at;
+    if (root) root.setState({ streamErr: false });
+  }
   function stop() {
     if (video) { try { video.pause(); video.removeAttribute('src'); } catch (e) {} }
     if (engine) { try { engine.pause(); engine.unload(); engine.detachMediaElement(); engine.destroy(); } catch (e) {} engine = null; }
@@ -457,6 +470,7 @@
   }
   var castCtl = null;
   function cast() { if (!castCtl && window.RelayPlayerCast) castCtl = window.RelayPlayerCast.createCast({}); return castCtl; }
+  function castOffered() { var c = cast(), now = c && c.available(); return !!now && now.devices; }
   function castPrompt() {
     var c = cast(), ui = window.__relayPlayerUI;
     if (!c) return Promise.resolve();
@@ -481,11 +495,14 @@
     currentRemux = !!src.remux;
     currentEngine = src.live ? 'native' : (src.engine || 'direct');
     var resume = src.live ? 0 : offset; // a restart (track/deinterlace change, seek) keeps the position
+    startedAt = resume;
     if (!src.remux) offset = 0;
     var known = realDuration(root.state.player);
     lastPct = known ? Math.max(0, Math.min(1, resume / known)) : 0;
     root.setState({ streamErr: false, vodPct: lastPct });
     var playingVideo = video;
+    var relay = window.__relayMediaProxy; // iOS only (shell/media-proxy.js)
+    var opened = relay && !src.live ? relay.first(src.url) : src.url;
     var chosenSub = subtitleChoice[sourceKey(root.state.player)];
     if (chosenSub !== undefined && chosenSub !== -1 && !src.live) showSubtitle(root.state.player, chosenSub);
     video.addEventListener('ended', function () {
@@ -496,7 +513,7 @@
     });
     var lastTime = -1;
     if (!src.live) {
-      video.addEventListener('playing', function () { if (video === playingVideo) scrobble('start'); });
+      video.addEventListener('playing', function () { if (video !== playingVideo) return; if (relay && opened !== src.url) relay.worked(src.url); scrobble('start'); });
       video.addEventListener('pause', function () { if (video === playingVideo) { scrobble('pause'); recordProgress(); } });
     }
     video.addEventListener('timeupdate', function () {
@@ -517,9 +534,10 @@
     emit('source', video);
     var M = window.mpegts, canPlayTs = !!(M && M.isSupported());
     var hls = /\.m3u8(?=[?#]|$)/i.test(src.url);
-    if (src.live && !hls && canPlayTs) { playTs(src.url, playingVideo); return; }
+    if (src.live && !hls && canPlayTs) { playTs(relay ? relay.live(src.url) : src.url, playingVideo); return; }
     if (src.live && hls) currentEngine = 'hls';
-    video.src = src.url; // native HLS for live .m3u8; movies: progressive MP4/MKV through the proxy
+    // native HLS for live .m3u8; movies: progressive MP4/MKV through the proxy
+    video.src = opened;
     video.addEventListener('error', function () {
       if (video !== playingVideo) return;
       if (src.live && hls && canPlayTs) {
@@ -527,10 +545,20 @@
         hls = false;
         warn('native HLS failed, falling back to MPEG-TS');
         try { video.removeAttribute('src'); } catch (e) {}
-        playTs(src.url.replace(/\.m3u8(?=[?#]|$)/i, '.ts'), playingVideo);
+        var ts = src.url.replace(/\.m3u8(?=[?#]|$)/i, '.ts');
+        playTs(relay ? relay.live(ts) : ts, playingVideo);
         return;
       }
-      warn('media error'); var c = design(); if (c) c.setState({ streamErr: true });
+      var relayed = relay && !src.live ? relay.retry(src.url, opened) : null;
+      if (relayed) {
+        warn('direct stream refused, using the media relay');
+        resume = startedAt = video.currentTime || resume; // the metadata handler above returns to this position
+        opened = relayed;
+        video.src = relayed;
+        video.play().catch(function (e) { if (e && e.name !== 'AbortError') warn('autoplay blocked'); });
+        return;
+      }
+      warn('media error'); var c = design(); if (c) c.setState({ streamErr: relay && !src.live && relay.unsupported(src.url) ? 'format' : true });
     });
     video.play().catch(function (e) { if (e && e.name !== 'AbortError') warn('autoplay blocked'); });
   }
@@ -654,6 +682,7 @@
     if (!P || !titleItem || !video) return;
     var pos = position(), dur = titleDuration || duration();
     if (!(dur > 0)) return;
+    if (pos < startedAt && (video.readyState < 1 || root && root.state.streamErr)) return; // not (re)opened: keep the saved place
     titleDuration = dur; lastRecorded = pos;
     P.record(Object.assign({ art: artFor(titleItem) }, titleItem, { kind: titleItem.kind === 'episode' ? 'episode' : 'movie' }), pos, dur);
   }
@@ -938,7 +967,7 @@
   }
 
   window.__relayPlayer = Object.freeze({
-    video: function () { return video; }, current: function () { return currentKey; }, position: position, stop: stop,
+    video: function () { return video; }, current: function () { return currentKey; }, position: position, stop: stop, retry: retry,
     design: design, isLive: isLive, duration: duration, seekTo: seekTo, scrubPreview: scrubPreview, scrubCommit: scrubCommit, isBuffering: isBuffering, skip: skip, togglePlay: togglePlay, skipSeconds: skipSeconds,
     rate: function () { return isLive() ? 1 : prefs().speed; }, setRate: setRate,
     aspect: function () { return prefs().aspect; }, setAspect: setAspect, cycleAspect: cycleAspect,

@@ -272,7 +272,7 @@
     mobileGuide(c, values, library);
     values.streamErr = !!s.player && (!!s.streamErr || !!s.P.offline);
     values.streamErrMsg = s.P.offline ? 'You’re offline.' : 'The stream could not be played. Try again or choose another title.';
-    values.streamRetry = function (e) { if (e) e.stopPropagation(); if (window.__relayPlayer) window.__relayPlayer.stop(); c.setState({ streamErr: false }); };
+    values.streamRetry = function (e) { if (e) e.stopPropagation(); if (window.__relayPlayer) window.__relayPlayer.retry(); else c.setState({ streamErr: false }); };
     values.syncShown = !!s.P.offline && !s.player;
     return seriesValues(c, values);
   }

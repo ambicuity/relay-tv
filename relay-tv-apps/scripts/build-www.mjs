@@ -212,6 +212,9 @@ const MOBILE_DATA_HOOKS = [
   ["<div style=\"display:flex;gap:30px;\"><sc-for list=\"{{ dRatings }}\"", "<div style=\"display:flex;flex-wrap:wrap;gap:12px 24px;\"><sc-for list=\"{{ dRatings }}\""],
   ["<div style=\"position:relative;height:107px;border-radius:12px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.1) 0 8px,rgba(255,255,255,.15) 8px 16px);\">", "<div style=\"position:relative;height:107px;border-radius:12px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.1) 0 8px,rgba(255,255,255,.15) 8px 16px);\"><div style=\"position:absolute;inset:0;border-radius:inherit;background:{{ e.bg }};\"></div>"],
   ["<div style=\"width:54px;height:54px;border-radius:50%;background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 6px,rgba(255,255,255,.18) 6px 12px);\"></div>", "<div style=\"width:54px;height:54px;border-radius:50%;background:repeating-linear-gradient(135deg,rgba(255,255,255,.12) 0 6px,rgba(255,255,255,.18) 6px 12px);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:rgba(255,255,255,.85);position:relative;overflow:hidden;\"><div style=\"position:absolute;inset:0;background:{{ c.photoBg }};\"></div>{{ c.photo }}</div>"],
+  // "Next Channel" belongs to live errors only: a movie has no next channel.
+  ["<div onClick=\"{{ streamNext }}\" style=\"height:30px;padding:0 14px;border-radius:15px;background:rgba(255,255,255,.2);display:flex;align-items:center;font-size:14px;font-weight:600;\">Next Channel</div>", "<sc-if value=\"{{ streamHasNext }}\"><div onClick=\"{{ streamNext }}\" style=\"height:30px;padding:0 14px;border-radius:15px;background:rgba(255,255,255,.2);display:flex;align-items:center;font-size:14px;font-weight:600;\">Next Channel</div></sc-if>"],
+  ["return { streamErr: err, streamErrMsg:", "return { streamHasNext: !!p && p.live, streamErr: err, streamErrMsg:"],
   ["color:#48484a;\">video stream</div>", "color:#48484a;opacity:{{ videoLabelOp }};\">video stream</div>"],
   ["color:#3a3a40;\">video stream</div>", "color:#3a3a40;opacity:{{ videoLabelOp }};\">video stream</div>"],
   ["<div onClick=\"{{ toggleAddEpg }}\" style=\"display:flex;align-items:center;", "<div onClick=\"{{ toggleAddEpg }}\" style=\"display:flex;display:{{ addEpgDisplay }};align-items:center;"],
@@ -372,6 +375,8 @@ const TARGETS = [
       '<script src="./shell/catalog-ui.js"></script>',
       '<script src="./shell/network-policy.js"></script>',
       '<script src="./shell/download-quota.js"></script>',
+      '<script src="./shell/media-proxy.js"></script>',
+      '<script src="./shell/mobile-settings.js"></script>',
       '<script src="./shell/mobile-features.js"></script>',
       '<script src="./shell/mobile-downloads.js"></script>',
       '<script src="./shell/i18n.js"></script>',
@@ -418,7 +423,7 @@ const TARGETS = [
       '<script src="./shell/channel-overrides.js"></script>',
       '<script src="./shell/new-episodes.js"></script>',
     ],
-    shell: ['remote.css', 'remote.js', 'remote-ui.js', 'network-policy.js', 'download-quota.js', 'native-media.js', 'error-reports.js', 'channel-overrides.js', 'new-episodes.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'mobile-shell.css', 'mobile-shell.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'mobile-features.js', 'mobile-downloads.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
+    shell: ['remote.css', 'remote.js', 'remote-ui.js', 'network-policy.js', 'download-quota.js', 'native-media.js', 'error-reports.js', 'channel-overrides.js', 'new-episodes.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'mobile-shell.css', 'mobile-shell.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'media-proxy.js', 'mobile-settings.js', 'mobile-features.js', 'mobile-downloads.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
     bootGate: true,
     capacitor: true,
     dataHooks: MOBILE_DATA_HOOKS,
@@ -477,6 +482,11 @@ function buildConfig() {
     tmdbApiKey: key('RELAY_TMDB_API_KEY', 'TMDB_API_KEY'),
     // Trakt PKCE app: the client id is public by design (no client secret is issued or used).
     traktClientId: key('RELAY_TRAKT_CLIENT_ID', 'TRAKT_CLIENT_ID'),
+    // Public pages the app links to (App Store and Play both require a privacy policy).
+    privacyUrl: key('RELAY_PRIVACY_URL', 'PRIVACY_URL'),
+    termsUrl: key('RELAY_TERMS_URL', 'TERMS_URL'),
+    supportUrl: key('RELAY_SUPPORT_URL', 'SUPPORT_URL'),
+    version: JSON.parse(readFileSync(path.join(ROOT, 'mobile', 'package.json'), 'utf8')).version,
     builtAt: new Date().toISOString(),
   };
   return `// Generated by scripts/build-www.mjs; do not edit.\nwindow.__relayConfig = Object.freeze(${JSON.stringify(config)});\n`;

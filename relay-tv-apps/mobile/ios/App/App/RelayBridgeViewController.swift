@@ -4,5 +4,6 @@ class RelayBridgeViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(RelayStorePlugin())
         bridge?.registerPluginInstance(RelayDownloadsPlugin())
+        bridge?.registerPluginInstance(RelayMediaProxyPlugin())
     }
 }

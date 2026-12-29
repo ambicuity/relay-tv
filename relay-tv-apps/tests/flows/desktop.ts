@@ -189,6 +189,8 @@ export const desktopFlows: Flow[] = [
     await expect(screen(page, 'TV Guide').getByText('News 24 HD')).toHaveCount(0);
   } },
   { name: 'record from channel context menu asks to set up a DVR server', run: async (page) => {
+    // The demo guide has a programme on now from midnight to 3:40, which would be recorded instead: pin the evening.
+    await page.evaluate(() => { const evening = new Date().setHours(20, 0, 0, 0); Date.now = () => evening; });
     await page.getByText('Motor 1', { exact: true }).first().click({ button: 'right' });
     await page.getByText(/^Record “/).click();
     await expect(screen(page, 'Alert')).toBeVisible();

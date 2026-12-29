@@ -277,7 +277,7 @@
   }
   // Settings ▸ (main list): where downloads go.
   function settingsGroup(row) {
-    var rows = [row('Download location', 'folder-down', { value: folderLabel(), isLink: true, click: function () { chooseFolder(root); } })];
+    var rows = [row('Download location', 'folder-down', { value: android ? folderLabel() : 'Files app', isLink: true, click: function () { chooseFolder(root); } })];
     if (state.folder) rows.push(row('Use app storage', 'rotate-ccw', { value: info.defaultLabel, isLink: true, click: function () { useDefaultFolder(root); } }));
     rows.push(row('Storage', 'hard-drive', { value: info.free > 0 ? gb(info.free) + ' free' : '' }));
     var footer = 'Downloads use your provider’s one connection: they pause while you stream something else and continue afterwards.' + (android ? '' : ' Files appear in the Files app under Relay TV.');

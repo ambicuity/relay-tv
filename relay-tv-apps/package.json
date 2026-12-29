@@ -8,6 +8,7 @@
     "test:unit": "npm run build:www && node --test tests/unit/*.test.cjs",
     "build:www": "node scripts/build-www.mjs",
     "build:icon": "node scripts/build-icon.mjs",
+    "build:splash": "node scripts/build-splash.mjs",
     "build:tv-web": "node scripts/build-tv-web.mjs",
     "serve": "node scripts/serve.mjs",
     "test:web": "playwright test --project=web-desktop --project=web-mobile",

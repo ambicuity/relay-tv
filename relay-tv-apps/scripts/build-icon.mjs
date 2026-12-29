@@ -1,4 +1,4 @@
-// Renders the Relay TV app icon (desktop/build/icon.png, 1024×1024) with the
+// Renders the Relay TV app icon (desktop/packaging/icon.png, 1024×1024) with the
 // bundled Chromium so no native image library is needed.
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'desktop', 'build', 'icon.png');
+const OUT = path.join(ROOT, 'desktop', 'packaging', 'icon.png');
 const SIZE = 1024;
 const ACCENT = '#ff9f0a'; // the design's default "Orange" accent
 

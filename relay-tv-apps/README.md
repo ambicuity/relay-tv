@@ -61,8 +61,12 @@ Notes
 - The native menu deliberately leaves ⌘W, ⌘M, ⌘0, ⌃⌘F, ⌥⌘I, ⌘, … to the design. ⌘Q quits.
 - Use the **arm64** build on Apple-silicon Macs. The x64 build is for Intel Macs; on Apple silicon it runs
   under Rosetta and macOS shows a "Support Ending for Intel-based Apps" notice.
-- Builds are unsigned (no Developer ID / code-signing certificate on this machine). On macOS
-  first launch, right-click → Open (or `xattr -dr com.apple.quarantine "Relay TV.app"`).
+- macOS builds are signed with the "Developer ID Application" certificate in the login keychain, under the
+  hardened runtime. To notarize too (without it macOS blocks the downloaded app), store a profile once with
+  `xcrun notarytool store-credentials relay --apple-id <Apple ID> --team-id <Team ID>`, then build with
+  `APPLE_KEYCHAIN_PROFILE=relay npm --prefix desktop run build:mac`. Windows builds are unsigned.
+- `desktop/packaging/` holds the icon, the entitlements and the hook that bundles checksum-pinned, native
+  ffmpeg/ffprobe for each platform.
 
 ## Mobile (Android + iOS) — `mobile/`
 

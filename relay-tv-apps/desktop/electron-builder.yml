@@ -2,8 +2,8 @@ appId: com.relaytv.desktop
 productName: Relay TV
 copyright: Copyright © 2026 Relay TV
 asar: false
-# Puts native ffmpeg/ffprobe for each target platform/arch into the packaged app (see build/media-binaries.cjs).
-afterPack: build/media-binaries.cjs
+# Puts native ffmpeg/ffprobe for each target platform/arch into the packaged app (see packaging/media-binaries.cjs).
+afterPack: packaging/media-binaries.cjs
 directories:
   output: dist
   buildResources: build
@@ -32,13 +32,15 @@ mac:
   # arm64 = Apple silicon (use this on M-series Macs); x64 = Intel Macs (runs under Rosetta with a
   # "Support Ending for Intel-based Apps" notice on Apple silicon).
   artifactName: ${productName}-${version}-mac-${arch}.${ext}
-  icon: build/icon.png
+  icon: packaging/icon.png
   darkModeSupport: true
-  # No Developer ID on this machine: sign ad hoc ("-") so the whole bundle carries a consistent seal.
-  # An unsigned (linker-signed only) arm64 app copied to another Mac is reported as "damaged";
-  # ad hoc signed it gets the normal "unidentified developer" prompt instead.
-  identity: "-"
-  hardenedRuntime: false
+  # Signed with the "Developer ID Application" certificate in the login keychain. Notarization runs when
+  # APPLE_KEYCHAIN_PROFILE names a profile stored with `xcrun notarytool store-credentials`.
+  hardenedRuntime: true
+  entitlements: packaging/entitlements.mac.plist
+  entitlementsInherit: packaging/entitlements.mac.plist
+  extendInfo:
+    NSLocalNetworkUsageDescription: Relay TV connects to your TV and to media servers on your network to send your playlist and stream.
   gatekeeperAssess: false
   target:
     - target: dmg
@@ -48,7 +50,7 @@ mac:
 dmg:
   sign: false
 win:
-  icon: build/icon.png
+  icon: packaging/icon.png
   target:
     - target: nsis
       arch: [x64]

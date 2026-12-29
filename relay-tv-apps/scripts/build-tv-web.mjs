@@ -1,6 +1,6 @@
 // Samsung (Tizen) and LG (webOS) TV web apps from the built TV bundle (www/tv, see build-www.mjs).
 // Writes unpacked app folders dist-tv/tizen/ (config.xml) and dist-tv/webos/ (appinfo.json), their
-// icons (rendered from desktop/build/icon.png, the output of build-icon.mjs), and an unsigned zip of
+// icons (rendered from desktop/packaging/icon.png, the output of build-icon.mjs), and an unsigned zip of
 // the Tizen widget layout. Signing/packaging (.wgt / .ipk) needs the Samsung and LG SDKs: see
 // docs/TV-WEB-BUILDS.md.
 //   node scripts/build-tv-web.mjs [--out <dir>]
@@ -12,7 +12,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TV_BUNDLE = path.join(ROOT, 'www', 'tv');
-const ICON_SOURCE = path.join(ROOT, 'desktop', 'build', 'icon.png');
+const ICON_SOURCE = path.join(ROOT, 'desktop', 'packaging', 'icon.png');
 
 export const APP = Object.freeze({
   name: 'Relay TV',

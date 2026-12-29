@@ -44,7 +44,7 @@ export async function verifyDesktopBundle(bundleDir, sourceDir = DESKTOP) {
 // The packaged ffmpeg/ffprobe must run on the bundle's own platform and architecture.
 export async function verifyMediaBinaries(bundleDir, target) {
   const require = createRequire(import.meta.url);
-  const { binaryTarget } = require(path.join(DESKTOP, 'build', 'media-binaries.cjs'));
+  const { binaryTarget } = require(path.join(DESKTOP, 'packaging', 'media-binaries.cjs'));
   const [platform, arch] = target.split('-');
   const exe = platform === 'win32' ? '.exe' : '';
   const expected = [path.join('node_modules/ffmpeg-static', 'ffmpeg' + exe), path.join('node_modules/ffprobe-static/bin', platform, arch, 'ffprobe' + exe)];

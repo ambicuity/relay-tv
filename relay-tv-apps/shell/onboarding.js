@@ -64,6 +64,9 @@
 
   function isDone() { try { return localStorage.getItem(STORAGE_KEY) === 'done'; } catch (err) { console.warn(TAG + ' storage unavailable, showing onboarding once per session', err); return window.__relayOnboardingSessionDone === true; } }
   function markDone() { try { localStorage.setItem(STORAGE_KEY, 'done'); } catch (err) { window.__relayOnboardingSessionDone = true; } }
+  // On a first run the design would paint its sample Home screen before the overlay can cover it:
+  // keep it transparent (onboarding.css) from page start until Welcome is up.
+  function hideDesign(hidden) { document.documentElement.classList[hidden ? 'add' : 'remove']('relay-first-run-pending'); }
   function theme() { return window.__relayDesign && window.__relayDesign.isMobile() ? 'mobile' : 'desktop'; }
   function designRoot() { return window.__relayDesign ? window.__relayDesign.findRoot(function (l) { return typeof l.openAdd === 'function'; }) : null; }
 
@@ -258,6 +261,7 @@
     window.addEventListener('resize', fitToDesign);
     window.addEventListener('keydown', trapKeys, true);
     render('welcome');
+    hideDesign(false);
   }
 
   // Android Back: step back through the onboarding; false at the first step (app may exit).
@@ -276,14 +280,14 @@
     var timer = setInterval(function () {
       tries += 1;
       if (designRoot()) { clearInterval(timer); show(); }
-      else if (tries > 200) { clearInterval(timer); console.warn(TAG + ' design root not found; skipping onboarding'); }
+      else if (tries > 200) { clearInterval(timer); hideDesign(false); console.warn(TAG + ' design root not found; skipping onboarding'); }
     }, 50);
   }
 
   window.__relayOnboarding = Object.freeze({
     isActive: function () { return state.active; },
     step: function () { return state.step; },
-    complete: function (reason) { if (state.active) finish(reason || 'api'); else markDone(); },
+    complete: function (reason) { if (state.active) finish(reason || 'api'); else { markDone(); hideDesign(false); } },
     reset: reset,
     back: back,
   });
@@ -292,5 +296,6 @@
   if (i18n() && typeof i18n().onChange === 'function') i18n().onChange(function () { if (state.active && state.el && !state.el.hidden) render(state.step); else applyDirection(); });
 
   if (window.relayShell && typeof window.relayShell.onOnboardingReset === 'function') window.relayShell.onOnboardingReset(reset);
+  if (!isDone()) hideDesign(true);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { start(false); }); else start(false);
 })();

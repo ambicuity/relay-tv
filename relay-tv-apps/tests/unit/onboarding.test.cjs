@@ -5,8 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function fixture(extraWindow) {
-  const intervals = new Map(), events = {}, storage = new Map();
+function fixture(extraWindow, { saved = [], findRoot, started = true } = {}) {
+  const intervals = new Map(), events = {}, storage = new Map(saved), rootClasses = new Set();
   let timer = 0;
   const document = { readyState: 'loading', baseURI: 'https://relay.test/', addEventListener: (name, fn) => { events[name] = fn; }, querySelector: () => null };
   function element(tag) {
@@ -23,9 +23,10 @@ function fixture(extraWindow) {
   }
   document.createElement = element;
   document.body = element('body');
+  document.documentElement = { classList: { add: (c) => rootClasses.add(c), remove: (c) => rootClasses.delete(c) } };
   const root = { state: { pl: 0, add: null, alert: null }, openAdd() { this.state.add = { f: {} }; } };
   const window = {
-    relayShell: {}, __relayDesign: { findRoot: () => root, isMobile: () => false }, ...(extraWindow || {}),
+    relayShell: {}, __relayDesign: { findRoot: findRoot || (() => root), isMobile: () => false }, ...(extraWindow || {}),
     addEventListener: (name, fn) => { events[name] = fn; }, removeEventListener: (name) => { delete events[name]; },
   };
   vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../shell/onboarding.js'), 'utf8'), {
@@ -34,8 +35,9 @@ function fixture(extraWindow) {
     localStorage: { getItem: (key) => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: (key) => storage.delete(key) },
   });
   const tick = () => { for (const fn of [...intervals.values()]) fn(); };
-  events.DOMContentLoaded(); tick();
-  return { window, document, events, root, tick, intervals };
+  if (started) { events.DOMContentLoaded(); tick(); }
+  const covered = () => rootClasses.has('relay-first-run-pending');
+  return { window, document, events, root, tick, intervals, covered };
 }
 
 test('finishing onboarding clears pending alert polling without a later null-overlay crash', () => {
@@ -89,4 +91,32 @@ test('picking a language re-renders the step in place, keeps focus on it, and En
   assert.equal(window.__relayOnboarding.step(), 'welcome');
   button('ar').click();
   assert.equal(overlay.attrs.dir, 'rtl');
+});
+
+test('a first run hides the app from the very start, until Welcome covers it', () => {
+  const { events, tick, covered, window } = fixture(null, { started: false });
+  assert.equal(covered(), true, 'hidden before the page has even loaded');
+  events.DOMContentLoaded();
+  assert.equal(covered(), true);
+  tick();
+  assert.equal(window.__relayOnboarding.isActive(), true);
+  assert.equal(covered(), false, 'Welcome is up, so the app underneath is drawn again');
+});
+
+test('later launches never hide the app', () => {
+  const { events, covered } = fixture(null, { started: false, saved: [['relay.onboarding.v1', 'done']] });
+  assert.equal(covered(), false);
+  events.DOMContentLoaded();
+  assert.equal(covered(), false);
+});
+
+test('the app is shown again when onboarding cannot start or is completed early', () => {
+  const stuck = fixture(null, { findRoot: () => null });
+  assert.equal(stuck.covered(), true);
+  for (let i = 0; i < 201; i += 1) stuck.tick();
+  assert.equal(stuck.covered(), false);
+
+  const early = fixture(null, { started: false });
+  early.window.__relayOnboarding.complete('test');
+  assert.equal(early.covered(), false);
 });

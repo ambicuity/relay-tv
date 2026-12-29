@@ -1,6 +1,8 @@
 /* First-run experience. Lives outside the design; themed after each design's language. */
 #relay-onboarding { position: fixed; inset: 0; z-index: 2147482000; display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; }
 #relay-onboarding[hidden] { display: none; }
+/* First run, before the overlay exists: the design is loaded but not seen (onboarding.js). */
+html.relay-first-run-pending #dc-root { opacity: 0; pointer-events: none; }
 #relay-onboarding * { box-sizing: border-box; }
 #relay-onboarding .ob-icon { display: inline-block; width: 1em; height: 1em; background-color: currentColor; -webkit-mask: var(--ob-icon) center / contain no-repeat; mask: var(--ob-icon) center / contain no-repeat; }
 #relay-onboarding .ob-mark svg { display: block; }

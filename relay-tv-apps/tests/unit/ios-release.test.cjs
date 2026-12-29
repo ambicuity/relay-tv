@@ -46,3 +46,19 @@ test('every Capacitor plugin the app depends on is linked into the iOS project',
   const deps = Object.keys(JSON.parse(fs.readFileSync(path.join(ios, '../../package.json'), 'utf8')).dependencies);
   for (const name of deps.filter((d) => !/\/(android|ios|core)$/.test(d))) assert.ok(spm.includes(`node_modules/${name}"`), name);
 });
+
+test('the launch screen centres a small icon: iOS draws black instead of an oversized launch image', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const app = path.join(__dirname, '../../mobile/ios/App/App');
+  const set = path.join(app, 'Assets.xcassets/Splash.imageset');
+  const board = fs.readFileSync(path.join(app, 'Base.lproj/LaunchScreen.storyboard'), 'utf8');
+  assert.match(board, /image="Splash"/);
+  assert.match(board, /firstAttribute="centerX"/);
+  assert.match(board, /firstAttribute="centerY"/);
+  assert.doesNotMatch(board, /systemBackgroundColor/);
+  const { images } = JSON.parse(fs.readFileSync(path.join(set, 'Contents.json'), 'utf8'));
+  assert.deepEqual(fs.readdirSync(set).filter((f) => f.endsWith('.png')).sort(), images.map((i) => i.filename).sort());
+  for (const { filename, scale } of images) {
+    assert.equal(fs.readFileSync(path.join(set, filename)).readUInt32BE(16), 144 * parseInt(scale, 10), filename);
+  }
+});

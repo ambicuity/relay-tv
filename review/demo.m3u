@@ -1,0 +1,17 @@
+#EXTM3U
+# Relay TV demo playlist. Films by the Blender Foundation / Blender Studio and contributors,
+# Creative Commons Attribution (creativecommons.org/licenses/by/3.0, Cosmos Laundromat by/4.0), hosted by the Internet Archive.
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/BigBuckBunny_124" group-title="Animation",Big Buck Bunny
+https://archive.org/download/BigBuckBunny_124/Content/big_buck_bunny_720p_surround.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/Caminandes1LlamaDrama" group-title="Animation",Caminandes: Llama Drama
+https://archive.org/download/Caminandes1LlamaDrama/01_llama_drama_1080p.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/CaminandesLlamigos" group-title="Animation",Caminandes: Llamigos
+https://archive.org/download/CaminandesLlamigos/Caminandes_%20Llamigos-1080p.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/Sintel" group-title="Fantasy",Sintel
+https://archive.org/download/Sintel/sintel-2048-stereo_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/ElephantsDream" group-title="Science Fiction",Elephants Dream
+https://archive.org/download/ElephantsDream/ed_1024_512kb.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/Tears-of-Steel" group-title="Science Fiction",Tears of Steel
+https://archive.org/download/Tears-of-Steel/tears_of_steel_720p.mp4
+#EXTINF:-1 tvg-logo="https://archive.org/services/img/CosmosLaundromatFirstCycle" group-title="Science Fiction",Cosmos Laundromat
+https://archive.org/download/CosmosLaundromatFirstCycle/Cosmos%20Laundromat%20-%20First%20Cycle%20%281080p%29.mp4

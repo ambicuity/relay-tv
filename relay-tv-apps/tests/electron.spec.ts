@@ -355,6 +355,22 @@ test.describe('Relay TV desktop — Electron app', () => {
     expect(existsSync(file)).toBe(false);
     await app.close();
   });
+  test('an M3U entry that is a video file plays from its start, not as a live broadcast', async () => {
+    const { app, page } = await launch();
+    await waitForBoot(page);
+    await page.evaluate(() => (window as any).relayShell.provider.connect({ type: 'file', fileName: 'films.m3u', name: 'Films', content: '#EXTM3U\n#EXTINF:-1,Fixture Film\nhttp://127.0.0.1:4173/test-provider/movie/test-user/test-pass/22.mp4\n' }));
+    await page.reload();
+    await page.waitForFunction(() => (window as any).__relayLive?.playlist?.name === 'Films');
+    await waitForBoot(page);
+    await page.evaluate(() => { const r = (window as any).__relayDesign.findRoot((c: any) => typeof c.playVod === 'function'); r.setState({ player: { live: true, ch: (window as any).__relayLive.channels[0].i } }); });
+    const video = () => page.evaluate(() => { const v = document.querySelector('video'); return v ? { at: v.currentTime, src: v.src, seekable: Number.isFinite(v.duration) && v.duration > 0 } : null; });
+    await expect.poll(async () => (await video())?.at ?? 0, { timeout: 20_000 }).toBeGreaterThan(1);
+    const playing = (await video())!;
+    expect(playing.src).toMatch(/^app:\/\/relay\/stream\/live\//); // the media element reads it directly, no TS engine or conversion
+    expect(playing.at).toBeLessThan(15);
+    expect(playing.seekable).toBe(true);
+    await app.close();
+  });
   test('downloads: the detail page button and the episode menu queue downloads', async () => {
     const { app, page } = await launch();
     await waitForBoot(page);
@@ -393,7 +409,9 @@ test.describe('Relay TV desktop — Electron app', () => {
     await expect(settings.getByText('2 hours ago')).toHaveCount(0);
     await expect(settings.getByText('Just now')).toBeVisible();
     await settings.getByText('Refresh now', { exact: true }).click();
-    await expect.poll(async () => page.evaluate(async () => (await (window as any).relayShell.provider.status()).importedAt), { timeout: 20_000 }).not.toBe(before);
+    // The refresh reloads the page: a read that lands in the middle of that is simply tried again.
+    const importedAt = () => page.evaluate(async () => (await (window as any).relayShell.provider.status()).importedAt).catch((e: Error) => { if (/context was destroyed/i.test(e.message)) return before; throw e; });
+    await expect.poll(importedAt, { timeout: 20_000 }).not.toBe(before);
     await page.waitForFunction(() => (window as any).__relayLive?.playlist?.name === 'Refreshed');
     await app.close();
   });

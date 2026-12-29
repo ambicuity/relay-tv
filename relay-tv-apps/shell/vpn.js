@@ -178,7 +178,7 @@
     if (state.phase !== 'on') return Promise.resolve(status());
     return disconnect().then(connect);
   }
-  // UHF-style automation: connect when the app opens, optionally drop when it leaves.
+  // Automation: connect when the app opens, optionally drop when it leaves.
   function handleForeground() {
     if (!prefs.autoConnect || !hasSetup() || !bridge() || state.phase === 'on' || state.phase === 'connecting') return Promise.resolve(status());
     return connect().catch(function () { return status(); });

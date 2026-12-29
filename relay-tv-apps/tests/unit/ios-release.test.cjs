@@ -62,3 +62,26 @@ test('the launch screen centres a small icon: iOS draws black instead of an over
     assert.equal(fs.readFileSync(path.join(set, filename)).readUInt32BE(16), 144 * parseInt(scale, 10), filename);
   }
 });
+
+test('release builds always link the public privacy policy and support page', () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const window = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../www/mobile/config.js'), 'utf8'), { window, Object });
+  assert.match(window.__relayConfig.privacyUrl, /^https:\/\/\S+/);
+  assert.match(window.__relayConfig.supportUrl, /^https:\/\/\S+/);
+});
+
+test('staging puts the iPhone front end in the app and keeps the files Capacitor writes', async () => {
+  const fsp = require('node:fs/promises'), os = require('node:os'), p = require('node:path');
+  const { stageIos } = await import('../../scripts/stage-ios.mjs');
+  const dir = await fsp.mkdtemp(p.join(os.tmpdir(), 'relay-stage-')), from = p.join(dir, 'ios'), to = p.join(dir, 'public');
+  await fsp.mkdir(p.join(to, 'tv'), { recursive: true }); await fsp.mkdir(from);
+  await fsp.writeFile(p.join(to, 'cordova.js'), 'c'); await fsp.writeFile(p.join(to, 'index.html'), 'phone');
+  await assert.rejects(stageIos(from, to), /www\/ios is missing/);
+  assert.equal(await fsp.readFile(p.join(to, 'index.html'), 'utf8'), 'phone', 'nothing is removed when the build is missing');
+  await fsp.writeFile(p.join(from, 'index.html'), 'iphone');
+  await stageIos(from, to);
+  assert.deepEqual((await fsp.readdir(to)).sort(), ['cordova.js', 'index.html']);
+  assert.equal(await fsp.readFile(p.join(to, 'index.html'), 'utf8'), 'iphone');
+  await fsp.rm(dir, { recursive: true });
+});

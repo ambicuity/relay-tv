@@ -58,3 +58,8 @@ test('CRLF files and bare (unquoted) attributes parse', () => {
   assert.equal(catalog.liveCategories[0].name, 'News');
   assert.equal(C.validCatalog(catalog), true);
 });
+
+test('an entry is a video file by its path, whatever follows it', () => {
+  for (const url of ['http://a.example/x.mp4', 'https://a.example/x.M4V?token=1', 'http://a.example/x.mov#t=1']) assert.equal(M.isVideoFile(url), true, url);
+  for (const url of ['http://a.example/x.ts', 'http://a.example/live.m3u8', 'http://a.example/live?name=x.mp4', 'http://a.example/x.mp4/chunks.ts', '', null]) assert.equal(M.isVideoFile(url), false, String(url));
+});

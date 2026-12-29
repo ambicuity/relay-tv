@@ -149,3 +149,14 @@ test('a channel without a guide id borrows the guide of the same channel in anot
   assert.equal(bySid[6], 0, 'East/West feeds are different schedules');
   assert.equal(bySid[1], 0, 'own guide id: nothing borrowed');
 });
+
+test('the player is told which playlist channels are video files, even when the shell hides their address', () => {
+  const sandbox = vm.createContext({ console, URL });
+  sandbox.window = sandbox;
+  for (const file of ['m3u.js', 'live-data.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../shell', file), 'utf8'), sandbox);
+  const streams = [{ ...stream(1, 'Film', 'a'), url: 'http://cdn.example/film.mp4?k=1' }, { ...stream(2, 'News', 'a'), url: 'http://cdn.example/news.ts' }, stream(3, 'Xtream', 'a')];
+  const live = sandbox.__relayLiveData.build({ playlist: { name: 'P', host: 'm3u' }, account: {}, counts: { live: 3, movies: 0, series: 0 }, liveCategories: [{ id: 'a', name: 'A' }], liveStreams: streams, vodCategories: [], movies: [], series: [] });
+  const files = live.channels.filter((ch) => live.isVideoFile(ch.i)).map((ch) => ch.name);
+  assert.deepEqual(plain(files), ['Film']);
+  assert.match(live.streamUrl(live.channels.find((ch) => ch.name === 'Film').i), /^app:\/\/relay\/stream\/live\/1/);
+});

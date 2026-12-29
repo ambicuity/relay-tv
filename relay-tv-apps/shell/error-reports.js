@@ -77,6 +77,7 @@
     return { App: 'Relay TV ' + ((window.__relayConfig && window.__relayConfig.version) || ''), Platform: (shell && shell.kind) || (window.Capacitor ? 'capacitor' : 'browser'), 'User agent': navigator.userAgent, Library: L && L.countsLine || 'not connected' };
   }
   function exportFile(text) {
+    if (window.__relayShareFile) return window.__relayShareFile('relay-tv-diagnostics.txt', text, 'text/plain'); // iPhone (shell/ios-ui.js)
     var blob = new Blob([text], { type: 'text/plain' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'relay-tv-diagnostics-' + new Date().toISOString().slice(0, 10) + '.txt';
     document.body.appendChild(a); a.click(); a.remove();
@@ -115,7 +116,7 @@
       setEnabled: function (on) { try { localStorage.setItem(PREF, on ? '1' : '0'); if (!on) localStorage.removeItem(STORE); } catch (e) {} listeners.forEach(function (fn) { try { fn(); } catch (e) {} }); },
       list: reports.list, record: reports.record, clear: function () { reports.clear(); },
       report: function () { return reports.report(meta()); },
-      exportFile: function () { exportFile(reports.report(meta())); },
+      exportFile: function () { return exportFile(reports.report(meta())); },
       canSend: function () { return /^https:\/\//i.test(String(window.__relayConfig && window.__relayConfig.errorReportUrl || '')); },
       send: function () { return reports.send(window.__relayConfig && window.__relayConfig.errorReportUrl, meta(), fetch.bind(window)); },
       onChange: function (fn) { listeners.push(fn); },

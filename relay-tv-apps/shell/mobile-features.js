@@ -96,6 +96,8 @@
   // Settings ▸ Network ▸ VPN (shell/vpn.js): the design's Network group keeps its shape but the
   // fake VPN toggle shows the real status, and VPN settings is a real setup page. With no tunnel
   // bridge the rows say the connection is managed outside Relay.
+  // The iPhone app has no tunnel bridge, so it must not offer VPN at all.
+  function canUseVpn() { return !!(window.relayShell && window.relayShell.vpn) || !/\brelay-(ios|iphone)\b/.test(document.documentElement.className); }
   function vpnNetworkGroup(g) {
     var V = window.__relayVpn;
     if (!V || !g.rows) return g;
@@ -229,7 +231,7 @@
       if (vpnPick && sub === vpnPick.label) return vpnMethodGroups(vpnPick);
       if (sub === 'EPG' && window.__relayXmltvSources) return epgGroups();
       // Only what this version really does, instead of the design's prototype content.
-      if (L() && window.RelayMobileSettings) out = window.RelayMobileSettings.apply(out, sub, { config: window.__relayConfig, row: settingsRow, open: function (url) { window.open(url, '_blank', 'noopener'); } });
+      if (L() && window.RelayMobileSettings) out = window.RelayMobileSettings.apply(out, sub, { config: window.__relayConfig, vpn: canUseVpn(), row: settingsRow, open: function (url) { window.open(url, '_blank', 'noopener'); } });
       if (!sub) out = out.map(function (g) { return g.title === 'Integrations' ? integrationsGroup(g) : g.title === 'Network' ? vpnNetworkGroup(g) : g; });
       // Profiles (shell/profiles-ui.js): who is watching, and managing up to four profiles.
       if (!sub && window.__relayProfilesUI && window.__relayProfiles) {

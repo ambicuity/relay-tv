@@ -289,6 +289,8 @@
     step: function () { return state.step; },
     complete: function (reason) { if (state.active) finish(reason || 'api'); else { markDone(); hideDesign(false); } },
     reset: reset,
+    // Removing the only playlist: without one the design would show its sample content after the reload.
+    replayOnNextLaunch: function () { try { localStorage.removeItem(STORAGE_KEY); } catch (err) { console.warn(TAG + ' cannot clear the first-run flag', err); } },
     back: back,
   });
 

@@ -1,5 +1,5 @@
 // App lifecycle for the VPN (shell/vpn.js): connect the saved setup when Relay opens, drop it
-// when Relay goes to the background — the UHF-style automation. Runs before shell/boot.js, so on
+// when Relay goes to the background (optional automation). Runs before shell/boot.js, so on
 // desktop the tunnel attempt starts before the provider catalog loads (both are async; a slow
 // tunnel does not block the library — the first launch-time refresh may still use the direct
 // route). On phones the same events fire from the WebView; the native Capacitor App listeners

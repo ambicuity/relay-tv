@@ -81,5 +81,5 @@
     }
     return cache[cacheKey];
   }
-  window.__relayTmdb = Object.freeze({ details: details, available: function () { return !!apiKey(); }, parse: parse });
+  window.__relayTmdb = Object.freeze({ details: details, available: function () { return !!apiKey(); }, parse: parse, request: get });
 })();

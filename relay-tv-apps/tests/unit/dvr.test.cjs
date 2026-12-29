@@ -103,6 +103,18 @@ test('invalid IPC input is refused with clear errors', async (t) => {
   assert.equal(post.status, 405);
 });
 
+test('a playlist entry that is a video file is refused instead of being appended over and over', async (t) => {
+  const { engine, fake, setClock } = engineWith(t, scratch(t), { resolveStream: async () => 'http://cdn.example/film.mp4?k=1' });
+  setClock(T0 + 1000);
+  engine.setTimers([timer()]);
+  await engine.tick();
+  await new Promise((r) => setTimeout(r, 50));
+  const [only] = engine.list().items;
+  assert.equal(only.reason, 'video-file');
+  assert.match(only.message, /video file/);
+  assert.equal(fake.calls.length, 0);
+});
+
 test('quota and folder settings persist across restarts', async (t) => {
   const dir = scratch(t);
   const first = engineWith(t, dir);

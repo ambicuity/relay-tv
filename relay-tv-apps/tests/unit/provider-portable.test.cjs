@@ -50,3 +50,12 @@ test('native runtime exposes the RelayVpn bridge on the relayShell.vpn contract 
   const browser = createRuntime({ store: stores.createStore({}), client: f.client, window: {} });
   assert.equal(browser.vpn, undefined, 'no bridge on the web build');
 });
+
+test('Android plays an M3U video file from its own address and keeps broadcast streams on the live proxy', async () => {
+  const f = fixture(), m3u = load('m3u');
+  const win = { RelayM3u: m3u, Capacitor: { isNativePlatform: () => true }, __relayLiveProxyBase: 'http://127.0.0.1:5555/p/secret/live.ts' };
+  const runtime = createRuntime({ store: f.store, client: f.client, window: win });
+  await runtime.provider.connect({ type: 'file', fileName: 'l.m3u', content: '#EXTM3U\n#EXTINF:-1,Film\nhttp://cdn.example/film.mp4?k=1\n#EXTINF:-1,News\nhttp://cdn.example/news.ts\n' });
+  assert.equal(runtime.streamUrl('live', 1), 'http://cdn.example/film.mp4?k=1');
+  assert.ok(runtime.streamUrl('live', 2).startsWith(win.__relayLiveProxyBase));
+});

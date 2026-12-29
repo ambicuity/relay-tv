@@ -225,7 +225,7 @@
     if (p.live) {
       var u = L.streamUrl(p.ch); if (!u) return null;
       var deintLive = wantsDeinterlace(p, null) && /^app:/.test(u);
-      return { key: 'live:' + p.ch + (deintLive ? ':deint' : ''), url: deintLive ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'deint=1' : u, live: true, deinterlace: deintLive };
+      return { key: 'live:' + p.ch + (deintLive ? ':deint' : ''), url: deintLive ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'deint=1' : u, live: true, file: !deintLive && !!(L.isVideoFile && L.isVideoFile(p.ch)), deinterlace: deintLive };
     }
     var key = sourceKey(p);
     // Phones: a finished download plays from the device (desktop serves it through its own proxy).
@@ -502,18 +502,21 @@
     root.setState({ streamErr: false, vodPct: lastPct });
     var playingVideo = video;
     var relay = window.__relayMediaProxy; // iOS only (shell/media-proxy.js)
-    var opened = relay && !src.live ? relay.first(src.url) : src.url;
+    var isFile = !src.live || src.file; // a movie, an episode or a video file listed in an M3U playlist
+    var opened = relay && isFile ? relay.first(src.url) : src.url;
     var chosenSub = subtitleChoice[sourceKey(root.state.player)];
     if (chosenSub !== undefined && chosenSub !== -1 && !src.live) showSubtitle(root.state.player, chosenSub);
     video.addEventListener('ended', function () {
-      if (video !== playingVideo || src.live) return;
+      if (video !== playingVideo || !isFile) return;
+      if (src.live) { root.setState({ paused: true }); return; } // Play starts it again
       lastPct = 1;
       root.setState({ paused: true, vodPct: 1 });
       emit('ended');
     });
     var lastTime = -1;
+    if (isFile) video.addEventListener('playing', function () { if (video === playingVideo && relay && opened !== src.url) relay.worked(src.url); });
     if (!src.live) {
-      video.addEventListener('playing', function () { if (video !== playingVideo) return; if (relay && opened !== src.url) relay.worked(src.url); scrobble('start'); });
+      video.addEventListener('playing', function () { if (video === playingVideo) scrobble('start'); });
       video.addEventListener('pause', function () { if (video === playingVideo) { scrobble('pause'); recordProgress(); } });
     }
     video.addEventListener('timeupdate', function () {
@@ -527,14 +530,15 @@
     setBuffering(true);
     ['waiting', 'seeking', 'loadstart'].forEach(function (type) { video.addEventListener(type, function () { if (video === playingVideo) setBuffering(true); }); });
     ['playing', 'seeked', 'canplay', 'pause', 'error', 'ended'].forEach(function (type) { video.addEventListener(type, function () { if (video === playingVideo && (type !== 'canplay' || !video.seeking)) setBuffering(false); }); });
-    video.addEventListener('loadedmetadata', function () { if (video === playingVideo) { if (resume > 0 && !src.remux && !src.live && (video.currentTime || 0) < 1) { try { video.currentTime = resume; } catch (e) {} } applyPresentation(); emit('tracks'); } });
+    video.addEventListener('loadedmetadata', function () { if (video === playingVideo) { if (resume > 0 && !src.remux && isFile && (video.currentTime || 0) < 1) { try { video.currentTime = resume; } catch (e) {} } applyPresentation(); emit('tracks'); } });
     if (resume > 0 && !src.remux && !src.live) { try { video.currentTime = resume; } catch (e) {} }
     applyPresentation();
     if (cast()) castCtl.attach(video);
     emit('source', video);
     var M = window.mpegts, canPlayTs = !!(M && M.isSupported());
     var hls = /\.m3u8(?=[?#]|$)/i.test(src.url);
-    if (src.live && !hls && canPlayTs) { playTs(relay ? relay.live(src.url) : src.url, playingVideo); return; }
+    // src.file: a video file listed in an M3U playlist; mpegts.js cannot read those, <video> can.
+    if (src.live && !hls && !src.file && canPlayTs) { playTs(relay ? relay.live(src.url) : src.url, playingVideo); return; }
     if (src.live && hls) currentEngine = 'hls';
     // native HLS for live .m3u8; movies: progressive MP4/MKV through the proxy
     video.src = opened;
@@ -549,7 +553,14 @@
         playTs(relay ? relay.live(ts) : ts, playingVideo);
         return;
       }
-      var relayed = relay && !src.live ? relay.retry(src.url, opened) : null;
+      if (src.live && src.file && /^app:/.test(src.url) && canPlayTs) {
+        // A codec Chromium cannot decode: the computer's ffmpeg converts it, as for broadcast channels.
+        warn('video file refused, converting it');
+        try { video.removeAttribute('src'); } catch (e) {}
+        playTs(src.url + (src.url.indexOf('?') >= 0 ? '&' : '?') + 'audio=0', playingVideo);
+        return;
+      }
+      var relayed = relay && isFile ? relay.retry(src.url, opened) : null;
       if (relayed) {
         warn('direct stream refused, using the media relay');
         resume = startedAt = video.currentTime || resume; // the metadata handler above returns to this position
@@ -621,7 +632,7 @@
     }
     var container = host();
     if (!container) return;
-    if (c.state.streamErr && currentKey === src.key) return;
+    if (c.state.streamErr && currentKey === src.key) { setBuffering(false); return; } // the error replaces the spinner
     if (video && src.key === currentKey && !video.isConnected) {
       // The design swapped its player screen (portrait ⇄ full screen): move the same element, so
       // position and buffer survive instead of restarting the stream from the beginning.

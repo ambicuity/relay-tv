@@ -83,3 +83,57 @@ test('the full-screen AirPlay button shows only where casting exists', () => {
   assert.equal(phone().root.renderVals().landTop.length, 2);
   assert.equal(phone({ video: { webkitShowPlaybackTargetPicker() {} } }).root.renderVals().landTop.length, 3);
 });
+
+test('the loading spinner stops once a stream has failed, and returns on Try Again', () => {
+  const p = phone(), player = p.window.__relayPlayer, seen = [];
+  player.on('buffering', (on) => seen.push(on));
+  assert.equal(player.isBuffering(), true);
+  p.root.setState({ streamErr: true }); // e.g. the HLS engine gave up: the video element itself reports nothing
+  p.tick();
+  assert.equal(player.isBuffering(), false);
+  assert.deepEqual(seen, [false]);
+  player.retry(); p.tick();
+  assert.equal(player.isBuffering(), true);
+});
+
+test('a playlist entry that is a video file plays natively, a broadcast stream still uses the TS engine', () => {
+  const engineFor = (url, isFile) => {
+    const made = [], engine = { attachMediaElement() {}, on() {}, load() {}, play: () => Promise.resolve(), pause() {}, unload() {}, detachMediaElement() {}, destroy() {} };
+    const mpegts = { isSupported: () => true, Events: {}, createPlayer: (o) => { made.push(o.url); return engine; } };
+    const p = phone({ window: { mpegts, __relayLive: { vodUrl: () => null, streamUrl: () => url, isVideoFile: () => isFile } } });
+    p.root.setState({ player: { live: true, ch: 1, title: 'Channel' } }); p.tick();
+    return { ts: made, src: p.last().src };
+  };
+  // The computer's address never shows the file type, so the catalogue's answer decides.
+  for (const url of ['http://tv.example/films/one.mp4', 'app://relay/stream/live/1']) assert.deepEqual(engineFor(url, true), { ts: [], src: url });
+  assert.deepEqual(engineFor('app://relay/stream/live/3', false).ts, ['app://relay/stream/live/3']);
+});
+
+/** An M3U channel that is a video file, playing at `url`. */
+function videoFileChannel(url, extra = {}) {
+  const ts = [], engine = { attachMediaElement() {}, on() {}, load() {}, play: () => Promise.resolve(), pause() {}, unload() {}, detachMediaElement() {}, destroy() {} };
+  const mpegts = { isSupported: () => true, Events: {}, createPlayer: (o) => { ts.push(o.url); return engine; } };
+  const p = phone({ window: { mpegts, __relayLive: { vodUrl: () => null, streamUrl: () => url, isVideoFile: () => true }, ...extra } });
+  p.root.setState({ player: { live: true, ch: 1, title: 'Film' } }); p.tick();
+  return { ...p, ts };
+}
+test('on a computer, a video file the page cannot decode is converted before giving up', () => {
+  const p = videoFileChannel('app://relay/stream/live/1');
+  p.last().fire('error');
+  assert.deepEqual(p.ts, ['app://relay/stream/live/1?audio=0']);
+  assert.equal(p.root.state.streamErr, false);
+});
+test('a video file from a playlist stops at its end instead of starting over', () => {
+  const p = videoFileChannel('http://tv.example/film.mp4'), v = p.last();
+  let plays = 0; v.play = () => { plays++; return Promise.resolve(); };
+  v.paused = true; v.ended = true; v.fire('ended'); p.tick();
+  assert.equal(p.root.state.paused, true);
+  assert.equal(plays, 0);
+});
+test('on iPhone, a video file from a playlist gets the same relay retry as a movie', () => {
+  const worked = [], p = videoFileChannel('http://tv.example/film.mp4', { __relayMediaProxy: relay(worked) });
+  p.last().fire('error');
+  assert.match(p.last().src, /^http:\/\/127\.0\.0\.1:5\/m\/s\/vod\.mp4/);
+  p.last().fire('playing');
+  assert.deepEqual(worked, ['http://tv.example/film.mp4']);
+});

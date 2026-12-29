@@ -45,26 +45,30 @@
       return URL.createObjectURL(new Blob([bytes], { type: type }));
     });
   }
-  // 'dark' when the logo is mostly light on transparency (needs a dark chip), else 'light'.
-  function toneOf(img) {
+  // A small RGBA copy of the logo, or null when its pixels are not readable (remote logo in a plain browser).
+  function sample(img) {
     try {
       var canvas = document.createElement('canvas');
       canvas.width = canvas.height = SAMPLE_PX;
       var ctx = canvas.getContext('2d');
       ctx.drawImage(img, 0, 0, SAMPLE_PX, SAMPLE_PX);
-      var px = ctx.getImageData(0, 0, SAMPLE_PX, SAMPLE_PX).data;
-      var visible = 0, opaque = 0, lum = 0;
-      for (var i = 0; i < px.length; i += 4) {
-        var a = px[i + 3] / 255;
-        if (a > 0.9) opaque += 1;
-        if (a < 0.15) continue;
-        visible += a;
-        lum += a * (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
-      }
-      // A logo with its own solid background looks the same on any chip.
-      if (!visible || opaque / (px.length / 4) > 0.95) return 'light';
-      return lum / visible > LIGHT_LOGO ? 'dark' : 'light';
-    } catch (e) { return 'light'; } // pixels not readable (remote logo in a plain browser)
+      return ctx.getImageData(0, 0, SAMPLE_PX, SAMPLE_PX).data;
+    } catch (e) { return null; }
+  }
+  // 'dark' when the logo is mostly light on transparency (needs a dark chip), else 'light'.
+  function toneOf(px) {
+    if (!px) return 'light';
+    var visible = 0, opaque = 0, lum = 0;
+    for (var i = 0; i < px.length; i += 4) {
+      var a = px[i + 3] / 255;
+      if (a > 0.9) opaque += 1;
+      if (a < 0.15) continue;
+      visible += a;
+      lum += a * (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+    }
+    // A logo with its own solid background looks the same on any chip.
+    if (!visible || opaque / (px.length / 4) > 0.95) return 'light';
+    return lum / visible > LIGHT_LOGO ? 'dark' : 'light';
   }
   function settle(url, entry) {
     loading -= 1;
@@ -77,7 +81,11 @@
     readableSource(url).then(function (src) {
       var img = new Image();
       img.decoding = 'async';
-      img.onload = function () { settle(url, img.naturalWidth > 0 ? { state: 'ok', src: src, tone: toneOf(img) } : { state: 'failed' }); };
+      img.onload = function () {
+        if (!(img.naturalWidth > 0)) return settle(url, { state: 'failed' });
+        var px = sample(img), F = window.RelayIosFormat; // the iPhone front end colours whole tiles (shell/ios-data.js)
+        settle(url, { state: 'ok', src: src, tone: toneOf(px), tint: F && px ? F.tint(px) : '' });
+      };
       img.onerror = function () { settle(url, { state: 'failed' }); };
       img.src = src;
     }).catch(function () { settle(url, { state: 'failed' }); });
@@ -95,6 +103,7 @@
   function art(icon) { var e = ready(icon); return e ? css(e.src) : ''; }
   // Chip colour that keeps a loaded logo visible ('' until it has loaded).
   function chip(icon) { var e = ready(icon); return e ? CHIP[e.tone] : ''; }
+  function tint(icon) { var e = ready(icon); return e ? e.tint || CHIP[e.tone] : ''; }
   // Extra declarations for a badge: the logo, fitted on its chip. Everything is in the one
   // `background` shorthand: separate background-* rules are reset when React updates the shorthand.
   function style(icon) {
@@ -105,8 +114,9 @@
   function attach(target, icon) {
     Object.defineProperty(target, 'logoArt', { enumerable: true, configurable: true, get: function () { return art(icon); } });
     Object.defineProperty(target, 'logoChip', { enumerable: true, configurable: true, get: function () { return chip(icon); } });
+    Object.defineProperty(target, 'logoTint', { enumerable: true, configurable: true, get: function () { return tint(icon); } });
     Object.defineProperty(target, 'logoStyle', { enumerable: true, configurable: true, get: function () { return style(icon); } });
     return target;
   }
-  window.__relayLogos = Object.freeze({ art: art, chip: chip, style: style, attach: attach });
+  window.__relayLogos = Object.freeze({ art: art, chip: chip, tint: tint, style: style, attach: attach });
 })();

@@ -18,6 +18,7 @@ export default defineConfig({
   projects: [
     { name: 'web-desktop', testMatch: /web\.(desktop|windows-keys|provider|player|i18n)\.spec\.ts/, use: { viewport: { width: 1440, height: 900 } } },
     { name: 'web-mobile', testMatch: /web\.(mobile|provider|player|i18n)\.spec\.ts/, use: { viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true } },
+    { name: 'web-ios', testMatch: /web\.ios\.spec\.ts/, use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },
     { name: 'web-tv', testMatch: /web\.tv\.spec\.ts/, use: { viewport: { width: 1920, height: 1080 } } },
     { name: 'electron', testMatch: /electron\.spec\.ts/ },
     { name: 'electron-live', testMatch: /live\.spec\.ts/, retries: 0 },

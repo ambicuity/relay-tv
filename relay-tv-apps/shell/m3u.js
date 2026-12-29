@@ -110,5 +110,8 @@
     };
   }
 
-  return { parseM3u: parseM3u, MAX_ENTRIES: MAX_ENTRIES };
+  /** Playlists also list ordinary video files: those play like a movie, not as a broadcast stream. */
+  function isVideoFile(url) { return /^[^?#]+\.(mp4|m4v|mov)(?=[?#]|$)/i.test(String(url || '')); }
+
+  return { parseM3u: parseM3u, isVideoFile: isVideoFile, MAX_ENTRIES: MAX_ENTRIES };
 });

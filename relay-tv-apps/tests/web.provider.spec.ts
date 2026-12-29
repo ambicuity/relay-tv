@@ -90,3 +90,19 @@ test('plain M3U link imports its channels and the stream URL is the channel’s 
   const file = await page.evaluate(() => (window as any).relayShell.provider.connect({ type: 'file', content: '#EXTM3U\n#EXTINF:-1,Only\nhttp://x.example/1.ts\n', fileName: 'One.m3u' }).then((s: any) => s.line, (e: Error) => e.message));
   expect(file).toMatch(/1 channel/);
 });
+
+test('deleting the playlist returns to Welcome, never to the sample content', async ({ page }, info) => {
+  await page.goto(`/${info.project.name === 'web-mobile' ? 'mobile' : 'desktop'}/index.html`);
+  await waitForBoot(page);
+  await page.evaluate(() => {
+    (window as any).__relayOnboarding.complete('test');
+    return (window as any).relayShell.provider.connect({ name: 'Short Lived', url: `${location.origin}/test-provider`, user: 'test-user', pass: 'test-pass' });
+  });
+  await page.reload();
+  await page.waitForFunction(() => (window as any).__relayLive?.playlist?.name === 'Short Lived');
+  await waitForBoot(page);
+  await expect(page.locator('#relay-onboarding')).toHaveCount(0);
+  await page.evaluate(() => { (window as any).__relayCatalogUI.forget((window as any).__relayDesign.findRoot((c: any) => typeof c.openAdd === 'function')); });
+  await expect(page.locator('#relay-onboarding').getByText('Welcome to Relay TV')).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(async () => (window as any).relayShell.provider.status())).toMatchObject({ connected: false });
+});

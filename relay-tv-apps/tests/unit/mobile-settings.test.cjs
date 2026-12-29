@@ -71,3 +71,10 @@ test('Help and Terms describe what the phone app does', () => {
   assert.match(text('Terms and Conditions'), /VPN/);
   assert.match(text('Terms and Conditions'), /Send to TV/);
 });
+
+test('an app that cannot open a VPN tunnel (iPhone) does not offer or mention VPN', () => {
+  const main = [{ title: 'Network', rows: rows('VPN', 'VPN settings') }, { title: 'Support', rows: rows('Help') }];
+  assert.equal(labels(S.apply(main, null, { ...env(), vpn: false })).join(), 'Help');
+  assert.equal(labels(S.apply(main, null, env())).join(), 'VPN,VPN settings,Help');
+  assert.doesNotMatch(JSON.stringify(S.apply([], 'Terms and Conditions', { ...env(), vpn: false })), /VPN/);
+});

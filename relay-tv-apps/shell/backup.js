@@ -77,18 +77,23 @@
   }
 
   // ---- app wiring ------------------------------------------------------------------------------
+  function fileName() { return 'Relay TV backup ' + new Date().toISOString().slice(0, 10) + '.relaybackup'; }
   function download(text) {
+    if (window.__relayShareFile) return window.__relayShareFile(fileName(), text, 'application/json'); // iPhone (shell/ios-ui.js)
     var blob = new Blob([text], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'Relay TV backup ' + new Date().toISOString().slice(0, 10) + '.relaybackup';
+    a.href = URL.createObjectURL(blob); a.download = fileName();
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
   }
+  // The real keys of every profile: localStorage itself is mapped to the active one (shell/profiles.js).
+  function rawStorage() { return window.__relayRawStorage || localStorage; }
   function install() {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined' || window.__relayBackup) return;
     window.__relayBackup = Object.freeze({
-      exportTo: function (passphrase) { return seal(collect(localStorage), passphrase).then(function (text) { download(text); return text.length; }); },
-      restoreFrom: function (text, passphrase) { return open(text, passphrase).then(function (body) { return { createdAt: body.createdAt, restored: apply(localStorage, body.entries) }; }); },
-      count: function () { return Object.keys(collect(localStorage)).length; },
+      exportTo: function (passphrase) { return seal(collect(rawStorage()), passphrase).then(function (text) { return Promise.resolve(download(text)).then(function () { return text.length; }); }); },
+      /** `translate(entries)` may adjust the entries before they are written. */
+      restoreFrom: function (text, passphrase, translate) { return open(text, passphrase).then(function (body) { return { createdAt: body.createdAt, restored: apply(rawStorage(), translate ? translate(body.entries) : body.entries) }; }); },
+      count: function () { return Object.keys(collect(rawStorage())).length; },
     });
   }
 

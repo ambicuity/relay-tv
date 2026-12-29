@@ -14,6 +14,7 @@ const path = require('node:path');
 const { Readable } = require('node:stream');
 const media = require('./media.cjs');
 const { safeName } = require('./downloads.cjs');
+const { isVideoFile } = require('./m3u-source.cjs');
 
 const GB = 1024 ** 3;
 const DEFAULTS = Object.freeze({
@@ -47,6 +48,7 @@ const REASONS = Object.freeze({
   conflict: 'Another recording is using the playlist’s only connection.',
   'stream-error': 'The channel’s stream could not be recorded.',
   'no-playlist': 'Connect your playlist to record.',
+  'video-file': 'This entry is a video file, not a broadcast, so it cannot be recorded.',
   missed: 'Relay TV was not running when this was scheduled.',
   'write-error': 'The recording could not be written to the folder.',
 });
@@ -336,6 +338,8 @@ function createDvrEngine(options) {
     let url;
     try { url = await options.resolveStream(item); } catch (err) { return failItem(item.id, 'no-playlist', err.message); }
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return failItem(item.id, 'no-playlist');
+    // A file downloads at full speed and ends early: the engine would reopen and append it again and again.
+    if (isVideoFile(url)) return failItem(item.id, 'video-file');
     let file;
     try {
       await fsp.mkdir(folder, { recursive: true });

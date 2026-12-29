@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DESKTOP = path.join(ROOT, 'desktop');
@@ -58,6 +59,15 @@ export async function verifyMediaBinaries(bundleDir, target) {
   return expected.length;
 }
 
+// macOS refuses a downloaded app that is not signed and notarized. An un-notarized build is only a local one.
+function verifyMacSignature(appDir) {
+  execFileSync('codesign', ['--verify', '--deep', '--strict', appDir], { stdio: 'pipe' });
+  try { execFileSync('xcrun', ['stapler', 'validate', appDir], { stdio: 'pipe' }); return true; } catch (error) {
+    if (process.env.APPLE_KEYCHAIN_PROFILE) throw new Error(`${appDir} is not notarized: ${String(error.stdout || error.message).trim()}`);
+    return false;
+  }
+}
+
 async function main() {
   const platform = process.argv[2] || '--platform=all';
   const bundles = {
@@ -71,6 +81,9 @@ async function main() {
     const target = relative.startsWith('mac-arm64') ? 'darwin-arm64' : relative.startsWith('mac/') ? 'darwin-x64' : 'win32-x64';
     await verifyMediaBinaries(path.join(DESKTOP, 'dist', relative), target);
     console.log(`[verify] ${relative}: ${result.filesChecked} runtime files match current source; ffmpeg/ffprobe are ${target}`);
+    if (target.startsWith('darwin') && !verifyMacSignature(path.join(DESKTOP, 'dist', relative.split('/Contents/')[0]))) {
+      console.warn(`[verify] ${target}: signed but NOT NOTARIZED. Do not distribute it; see README (APPLE_KEYCHAIN_PROFILE).`);
+    }
   }
 }
 

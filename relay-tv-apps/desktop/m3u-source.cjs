@@ -18,7 +18,9 @@ function sharedParserPath() {
   throw new Error('Relay TV: shared M3U parser not found. Run `npm run build:www` in relay-tv-apps first.');
 }
 let parser = null;
-function parse(text, name) { parser = parser || require(sharedParserPath()); return parser.parseM3u(text, name); }
+function shared() { parser = parser || require(sharedParserPath()); return parser; }
+function parse(text, name) { return shared().parseM3u(text, name); }
+function isVideoFile(url) { return shared().isVideoFile(url); }
 
 function httpUrl(value) {
   let u;
@@ -76,4 +78,4 @@ function accountSummary(catalog) {
   return { status: 'Active', message: 'M3U playlist · ' + ((catalog && catalog.counts && catalog.counts.live) || 0) + ' channels', trial: false, expires: null, created: null, activeConnections: 0, maxConnections: 0, formats: [], server: 'M3U playlist', timezone: '' };
 }
 
-module.exports = { isPlainM3u, isM3uCreds, load, upstreamUrl, accountSummary, readSource, MAX_BYTES, KIND };
+module.exports = { isPlainM3u, isM3uCreds, load, upstreamUrl, isVideoFile, accountSummary, readSource, MAX_BYTES, KIND };

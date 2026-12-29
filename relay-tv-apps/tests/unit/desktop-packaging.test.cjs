@@ -61,3 +61,15 @@ test('the packaged app keeps only the tools of its own platform', async (t) => {
   assert.deepEqual(fs.readdirSync(path.join(app, 'node_modules/ffprobe-static/bin/darwin')), ['arm64']);
   assert.equal(fs.statSync(path.join(app, 'node_modules/ffmpeg-static/ffmpeg')).mode & 0o111, 0o111);
 });
+
+test('the video tools come from builds that may be redistributed, with their source named in the app', async (t) => {
+  const { fetchBinary, install, SOURCES } = media(), dir = tmp(t);
+  const nonfree = 'configuration: --enable-gpl --enable-nonfree', sha256 = crypto.createHash('sha256').update(nonfree).digest('hex');
+  await assert.rejects(fetchBinary('ffmpeg-darwin-arm64', { cacheDir: dir, sha256, get: async () => zlib.gzipSync(nonfree) }), /redistribut/i);
+  assert.equal(fs.existsSync(path.join(dir, 'ffmpeg-darwin-arm64')), false);
+  const tool = path.join(dir, 'tool'), app = path.join(dir, 'app'); fs.writeFileSync(tool, 'x');
+  await install(app, 'darwin', 'arm64', async () => tool);
+  const notice = fs.readFileSync(path.join(app, 'FFMPEG-NOTICE.txt'), 'utf8');
+  assert.match(notice, /GNU General Public License/);
+  assert.ok(notice.includes(SOURCES['darwin-arm64'].source));
+});

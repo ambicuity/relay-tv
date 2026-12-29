@@ -4,6 +4,7 @@
 import { readFile, writeFile, mkdir, copyFile, readdir, rm, cp, rename } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { applyIosTemplates } from './ios-templates.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -256,6 +257,7 @@ const MOBILE_DATA_HOOKS = [
   ["push(screen) { this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }", "push(screen) { if (__RD && screen === 'guide') return this.setTab('live'); this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }"],
 ];
 
+const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-data.js', 'ios-settings.js', 'ios-ui.js'];
 const TARGETS = [
   {
     name: 'desktop',
@@ -430,6 +432,19 @@ const TARGETS = [
     stageTo: path.join(ROOT, 'mobile', 'www'),
   },
 ];
+// iPhone: the phone app with its own front end (scripts/ios-templates.mjs, shell/ios-*). Staged into the
+// Xcode project by scripts/stage-ios.mjs, so Android phones keep the shared design.
+{
+  const phone = TARGETS.find((t) => t.name === 'mobile');
+  TARGETS.push({
+    ...phone,
+    name: 'ios',
+    head: phone.head.concat(['<link rel="stylesheet" href="./shell/ios-ui.css">'], IOS_SCRIPTS.map((f) => `<script src="./shell/${f}"></script>`)),
+    shell: phone.shell.concat(IOS_SCRIPTS.filter((f) => !phone.shell.includes(f)), ['ios-ui.css']),
+    transform: applyIosTemplates,
+    stageTo: null,
+  });
+}
 // Android TV / Google TV: the landscape desktop design inside the Android app (www/tv, opened by
 // MainActivity on TV devices), driven by the remote (shell/tv-shell.js). Staged after the mobile target,
 // inside its web root.
@@ -473,6 +488,9 @@ function localKeys() {
   }
   return keys;
 }
+// Published from the gh-pages branch; the policy names the issues page as its contact.
+const PRIVACY_URL = 'https://ambicuity.github.io/relay-tv/privacy/';
+const SUPPORT_URL = 'https://github.com/ambicuity/relay-tv/issues';
 function buildConfig() {
   const local = localKeys();
   const key = (env, name) => String(process.env[env] || local[name] || '').trim();
@@ -483,9 +501,10 @@ function buildConfig() {
     // Trakt PKCE app: the client id is public by design (no client secret is issued or used).
     traktClientId: key('RELAY_TRAKT_CLIENT_ID', 'TRAKT_CLIENT_ID'),
     // Public pages the app links to (App Store and Play both require a privacy policy).
-    privacyUrl: key('RELAY_PRIVACY_URL', 'PRIVACY_URL'),
+    privacyUrl: key('RELAY_PRIVACY_URL', 'PRIVACY_URL') || PRIVACY_URL,
     termsUrl: key('RELAY_TERMS_URL', 'TERMS_URL'),
-    supportUrl: key('RELAY_SUPPORT_URL', 'SUPPORT_URL'),
+    supportUrl: key('RELAY_SUPPORT_URL', 'SUPPORT_URL') || SUPPORT_URL,
+    appStoreId: key('RELAY_APP_STORE_ID', 'APP_STORE_ID'), // set once the app is on the App Store: shows "Rate the app"
     version: JSON.parse(readFileSync(path.join(ROOT, 'mobile', 'package.json'), 'utf8')).version,
     builtAt: new Date().toISOString(),
   };
@@ -514,6 +533,7 @@ function transformDesign(html, target) {
       out = out.split(needle).join(replacement);
     } else out = replaceOnce(out, needle, replacement, `${target.name} data hook`);
   }
+  if (target.transform) out = target.transform(out);
   // Placeholder URLs shown inside the design's Add Playlist form fields are the only externals allowed.
   const PLACEHOLDER_URL = /^https?:\/\/(example\.com\/|provider\.example:8080)/;
   const remainingExternal = [...out.matchAll(/https?:\/\/[^"'\s)<>]+/g)].map((m) => m[0]).filter((u) => !PLACEHOLDER_URL.test(u));
@@ -538,6 +558,22 @@ async function copyLucide(dest) {
   return names.length;
 }
 
+async function stage(from, to) {
+  const tmp = to + '.tmp';
+  await rm(tmp, { recursive: true, force: true });
+  await cp(from, tmp, { recursive: true });
+  await rm(to, { recursive: true, force: true });
+  await rename(tmp, to);
+}
+
+// The iPhone front end uses the thinner strokes of iOS's own symbols.
+async function lightenIcons(dir) {
+  await Promise.all((await readdir(dir)).filter((f) => f.endsWith('.svg')).map(async (f) => {
+    const file = path.join(dir, f);
+    await writeFile(file, (await readFile(file, 'utf8')).replace('stroke-width="2"', 'stroke-width="1.7"'));
+  }));
+}
+
 async function buildTarget(target, supportJs, manifest) {
   const sourcePath = path.join(DESIGN_DIR, target.source);
   const html = await readFile(sourcePath, 'utf8');
@@ -557,22 +593,20 @@ async function buildTarget(target, supportJs, manifest) {
   // Provider logos for Settings ▸ VPN (shell/vpn-catalog.js), only for apps that ship the VPN screens.
   if (target.shell.includes('vpn-catalog.js')) await cp(path.join(ROOT, 'shell', 'vpn-logos'), path.join(outDir, 'shell', 'vpn-logos'), { recursive: true });
   // The TV setup page (native RelayPair serves it to phones and computers on the local network).
+  if (target.name === 'ios') await lightenIcons(path.join(outDir, 'vendor', 'lucide', 'icons'));
+  if (target.name === 'ios') await cp(path.join(ROOT, 'shell', 'ios-icons'), path.join(outDir, 'shell', 'ios-icons'), { recursive: true });
   if (target.name === 'mobile') await copyFile(path.join(ROOT, 'shell', 'pair.html'), path.join(outDir, 'pair.html'));
   await writeFile(path.join(outDir, 'config.js'), buildConfig());
 
   // Everything succeeded: swap the finished tree into place, then stage a copy for the shell.
   await rm(finalDir, { recursive: true, force: true });
   await rename(outDir, finalDir);
-  const stageTmp = target.stageTo + '.tmp';
-  await rm(stageTmp, { recursive: true, force: true });
-  await cp(finalDir, stageTmp, { recursive: true });
-  await rm(target.stageTo, { recursive: true, force: true });
-  await rename(stageTmp, target.stageTo);
+  if (target.stageTo) await stage(finalDir, target.stageTo);
 
   manifest.targets[target.name] = {
     source: { file: target.source, sha256: sha256(html), bytes: Buffer.byteLength(html) },
     output: { file: `www/${target.name}/index.html`, sha256: sha256(outHtml), bytes: Buffer.byteLength(outHtml) },
-    stagedTo: path.relative(ROOT, target.stageTo),
+    stagedTo: path.relative(ROOT, target.stageTo || path.join(ROOT, 'www', target.name)),
     transformations,
     vendored: { lucideIcons: iconCount, scripts: VENDOR_FILES.map(([, , , to]) => to) },
   };

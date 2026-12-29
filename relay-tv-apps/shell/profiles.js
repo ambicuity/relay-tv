@@ -18,7 +18,7 @@
   var DEFAULT_ID = 'p1';
   var MAX_PROFILES = 4, MAX_NAME = 20, AVATARS = 8;
   // Data that belongs to a person. The library key is split: playlists stay shared (see mergeLibrary).
-  var PER_PROFILE = ['relay.progress.v1', 'relay.progress.pending.v1', 'relay.player.v1', 'relay.continue.v1'];
+  var PER_PROFILE = ['relay.progress.v1', 'relay.progress.pending.v1', 'relay.player.v1', 'relay.continue.v1', 'relay.phone.v1'];
   var LIBRARY_KEY = 'relay.library.v1';
   var LIBRARY_PERSONAL = ['desktop', 'mobile'];
   var KIDS = /\b(kids?|child(ren)?|enfants?|ni[nñ]os|kinder|bambini|cartoons?|toons?|family|famil(le|ia)|disney|junior|bab(y|ies)|nick(elodeon)?|pixar|animation|animated|jeunesse)\b/i;
@@ -144,6 +144,8 @@
     var proto = win.Storage.prototype, raw = { get: proto.getItem, set: proto.setItem, remove: proto.removeItem };
     var ls = win.localStorage;
     var rawStore = { getItem: function (k) { return raw.get.call(ls, k); }, setItem: function (k, v) { return raw.set.call(ls, k, v); }, removeItem: function (k) { return raw.remove.call(ls, k); } };
+    // For backups, which cover every profile (shell/backup.js).
+    win.__relayRawStorage = Object.freeze(Object.defineProperty({ key: function (i) { return ls.key(i); }, getItem: rawStore.getItem, setItem: rawStore.setItem }, 'length', { get: function () { return ls.length; } }));
     var store = createStore(rawStore, win.crypto);
     function mine(storage) { return storage === ls; }
     proto.getItem = function (key) {

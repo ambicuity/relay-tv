@@ -139,6 +139,7 @@
     return Promise.resolve().then(function () { return window.relayShell.provider.forget(); }).then(function () {
       if (window.__relayPlayer) window.__relayPlayer.stop();
       if (window.__relayLibrary) window.__relayLibrary.clear();
+      if (window.__relayOnboarding) window.__relayOnboarding.replayOnNextLaunch();
       location.reload();
     }).catch(function (err) { c.confirm('Could not remove playlist', err && err.message || 'Please try again.', 'OK', function () {}); });
   }
@@ -158,7 +159,9 @@
     var names = library.liveCats.filter(function (n) { return !/acco?unt|information/i.test(n); });
     var sel = names.indexOf(s.gCat) >= 0 ? s.gCat : 'All';
     values.gCats = ['All'].concat(names).map(function (l) { return { label: l, bg: sel === l ? '#1c1c1e' : '#fff', fg: sel === l ? '#fff' : '#1c1c1e', select: function () { c.setState({ gCat: l, guidePage: 0 }); c.resetScroll(); } }; });
-    var list = sel === 'All' ? library.guide(library.channels) : library.catChannels(library.liveCats.indexOf(sel), library.channels);
+    // The iPhone app can hide categories (shell/ios-data.js).
+    var all = window.RelayIosData ? window.RelayIosData.channels() : library.channels;
+    var list = sel === 'All' ? library.guide(all) : library.catChannels(library.liveCats.indexOf(sel), library.channels);
     var pages = Math.max(1, Math.ceil(list.length / GUIDE_PAGE)), n = Math.max(0, Math.min(pages - 1, s.guidePage || 0));
     var rows = list.slice(n * GUIDE_PAGE, (n + 1) * GUIDE_PAGE).map(function (x) { return channel(c, x); });
     pager(values, 'guide', { page: n, pages: pages }, c, 'guidePage');

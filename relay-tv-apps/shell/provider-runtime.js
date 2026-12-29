@@ -21,6 +21,9 @@
     if (c && typeof c.getRandomValues === 'function') c.getRandomValues(bytes);else for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
     return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   }
+  // Reopening a playlist saved on this device (shell/ios-accounts.js) keeps its library id, and with it
+  // the favourites and Continue Watching stored under that id.
+  function savedLibraryId(input) { const id = input && input.libraryId; return typeof id === 'string' && /^[\w-]{8,64}$/.test(id) ? id : ''; }
   // Series details are re-read after this long so newly released episodes show up.
   const SERIES_TTL_MS = 10 * 60 * 1000;
   function createRuntime(options = {}) {
@@ -113,6 +116,14 @@
     function restoredCredentials(value) {
       return isM3u(value) ? { kind: 'm3u', host: String(value.host), user: '', pass: '', source: typeof value.source === 'string' ? value.source : '', name: String(value.name || '') } : clientLib.normalizeConnection(value);
     }
+    // A library this device already downloaded for exactly this playlist (shell/ios-accounts.js).
+    function savedLibrary(input, credentials) {
+      const catalog = input && input.catalog;
+      if (!catalog || !clientLib.validCatalog(catalog)) return null;
+      const source = credentials ? '' : httpUrl(input.url).href;
+      const login = credentials || { kind: 'm3u', host: 'm3u:' + fnv(source), user: '', pass: '', source, name: String(input.name || '') };
+      return login.host === catalog.playlist.host ? { credentials: login, catalog: { ...catalog, playlist: { ...catalog.playlist, name: String(input.name || catalog.playlist.name) } } } : null;
+    }
     let epg = null;
     let account = null,
       operation = null,
@@ -155,10 +166,11 @@
       op.promise = (async () => {
         await ready;
         if (op.controller.signal.aborted) throw new Error('Playlist import cancelled.');
-        const loaded = plain ? await loadM3u(input, op.controller.signal) : { credentials, catalog: await client.importCatalog(credentials, input.name, op.controller.signal) };
+        const saved = savedLibrary(input, credentials);
+        const loaded = saved || (plain ? await loadM3u(input, op.controller.signal) : { credentials, catalog: await client.importCatalog(credentials, input.name, op.controller.signal) });
         const catalog = loaded.catalog;
         if (op.controller.signal.aborted) throw new Error('Playlist import cancelled.');
-        catalog.libraryId = account && account.credentials.host === loaded.credentials.host && account.credentials.user === loaded.credentials.user && account.catalog.libraryId || newLibraryId(win);
+        catalog.libraryId = account && account.credentials.host === loaded.credentials.host && account.credentials.user === loaded.credentials.user && account.catalog.libraryId || savedLibraryId(input) || newLibraryId(win);
         catalog.replacesLibrary = !!(account && (account.credentials.host !== loaded.credentials.host || account.credentials.user !== loaded.credentials.user || account.catalog.replacesLibrary));
         // Once atomic persistence starts, report its actual outcome even if Cancel is pressed.
         op.committing = true;
@@ -327,7 +339,7 @@
           const entry = kind === 'live' && account.catalog.liveStreams.find(x => x.id === Number(id));
           const direct = entry && httpUrl(entry.url);
           if (!direct) return null;
-          return win.__relayLiveProxyBase ? win.__relayLiveProxyBase + '?u=' + encodeURIComponent(direct.href) : direct.href;
+          return win.__relayLiveProxyBase && !win.RelayM3u.isVideoFile(direct.href) ? win.__relayLiveProxyBase + '?u=' + encodeURIComponent(direct.href) : direct.href;
         }
         if (kind === 'live' && account && win.__relayLiveProxyBase) {
           return win.__relayLiveProxyBase + '?u=' + encodeURIComponent(clientLib.streamUrl(account.credentials, 'live', id, 'ts'));

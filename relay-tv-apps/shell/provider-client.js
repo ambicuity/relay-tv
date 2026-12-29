@@ -356,6 +356,7 @@
           cat: String(s.category_id),
           rating: s.rating ? String(s.rating) : '',
           icon: String(s.cover || ''),
+          added: num(s.last_modified),
           genre: String(s.genre || ''),
           plot: String(s.plot || ''),
           year: s.releaseDate ? String(s.releaseDate).slice(0, 4) : ''

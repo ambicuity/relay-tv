@@ -120,3 +120,13 @@ test('the app is shown again when onboarding cannot start or is completed early'
   early.window.__relayOnboarding.complete('test');
   assert.equal(early.covered(), false);
 });
+
+test('removing the playlist brings the first run back, so the sample content is never shown', () => {
+  const { window, events, covered } = fixture(null, { saved: [['relay.onboarding.v1', 'done']] });
+  assert.equal(window.__relayOnboarding.isActive(), false);
+  window.__relayOnboarding.replayOnNextLaunch();
+  events.DOMContentLoaded(); // the page reloads after a removal
+  assert.equal(covered(), false);
+  assert.equal(window.__relayOnboarding.isActive(), false, 'nothing changes until the reload');
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '../../shell/catalog-ui.js'), 'utf8'), /function forget\(c\) \{[\s\S]{0,400}replayOnNextLaunch\(\)[\s\S]{0,60}location\.reload/);
+});

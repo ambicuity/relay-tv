@@ -16,13 +16,13 @@
 
   /**
    * groups: the design's groups for `sub` (null = the main list).
-   * env: { config, row(label, icon, extra), open(url) }
+   * env: { config, row(label, icon, extra), open(url), vpn: false when this app cannot open a tunnel }
    */
   function apply(groups, sub, env) {
     var row = env.row, config = env.config || {};
     var info = function (label, icon, hint) { return row(label, icon, { hint: hint }); };
     var web = function (label, icon, url) { return httpsUrl(url) ? [row(label, icon, { isLink: true, click: function () { env.open(httpsUrl(url)); } })] : []; };
-    if (!sub) return groups.filter(function (g) { return g.title !== 'Subscription'; }).map(function (g) {
+    if (!sub) return groups.filter(function (g) { return g.title !== 'Subscription' && !(g.title === 'Network' && env.vpn === false); }).map(function (g) {
       if (g.title === 'Advanced') return keepRows(g, REAL_ADVANCED_ROWS);
       if (g.title === 'Support') return Object.assign(keepRows(g, REAL_SUPPORT_ROWS), { footer: 'Relay TV ' + (config.version || '') });
       return g;
@@ -40,7 +40,7 @@
     ];
     if (sub === 'Terms and Conditions') return [
       { title: 'Your content', footer: 'Relay is a media player. It does not provide any content. You are responsible for the playlists you add and for having the rights to view them.', rows: web('Terms of use', 'scroll-text', config.termsUrl) },
-      { title: 'Your data', footer: 'Your playlist login and library are stored on this device. Relay contacts your provider, and any guide sources you add, and sends titles to TMDB, OpenSubtitles, SubSource and Trakt to show details, find subtitles and track what you watch. Only if you use them: trailers load from YouTube, a VPN sign-in goes to that VPN service, and Send to TV copies your playlist login to that TV.', rows: web('Privacy policy', 'shield', config.privacyUrl) },
+      { title: 'Your data', footer: 'Your playlist login and library are stored on this device. Relay contacts your provider, and any guide sources you add, and sends titles to TMDB, OpenSubtitles, SubSource and Trakt to show details, find subtitles and track what you watch. Only if you use them: trailers load from YouTube, ' + (env.vpn === false ? '' : 'a VPN sign-in goes to that VPN service, ') + 'and Send to TV copies your playlist login to that TV.', rows: web('Privacy policy', 'shield', config.privacyUrl) },
     ];
     return groups;
   }

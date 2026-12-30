@@ -1,7 +1,7 @@
 {
   "name": "relay-tv-desktop",
   "productName": "Relay TV",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Relay TV for macOS and Windows",
   "author": "Relay TV",

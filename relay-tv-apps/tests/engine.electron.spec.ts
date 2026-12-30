@@ -9,10 +9,12 @@ import { waitForBoot } from './helpers';
 
 type W = any;
 const DESKTOP_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'desktop');
+/** RELAY_PACKAGED_APP=<…/Relay TV.app/Contents/MacOS/Relay TV> tests the finished app instead of the sources. */
+const PACKAGED = process.env.RELAY_PACKAGED_APP || '';
 const electronBinary: string = createRequire(path.join(DESKTOP_DIR, 'package.json'))('electron');
 
 test('Electron: the chosen engine plays each video, and Settings offers it', async ({}, info) => {
-  const app = await electron.launch({ executablePath: electronBinary, args: [DESKTOP_DIR], cwd: DESKTOP_DIR, env: { ...process.env, RELAY_USER_DATA: mkdtempSync(path.join(tmpdir(), 'relay-engine-ud-')) } });
+  const app = await electron.launch({ executablePath: PACKAGED || electronBinary, args: PACKAGED ? [] : [DESKTOP_DIR], cwd: DESKTOP_DIR, env: { ...process.env, RELAY_USER_DATA: mkdtempSync(path.join(tmpdir(), 'relay-engine-ud-')) } });
   try {
     const page = await app.firstWindow(); await page.setViewportSize({ width: 1440, height: 900 }); await waitForBoot(page);
     await page.evaluate((base) => (window as W).relayShell.provider.connect({ name: 'E', url: base + '/test-provider', user: 'test-user', pass: 'test-pass' }), info.project.use.baseURL || `http://127.0.0.1:${process.env.RELAY_PW_PORT || 4173}`);

@@ -242,7 +242,7 @@
           } else if (options.http) {
             const r = await options.http.get({
               headers: {
-                'User-Agent': 'RelayTV/2.0'
+                'User-Agent': (globalThis.__relayUserAgent && globalThis.__relayUserAgent()) || 'RelayTV/2.0'
               },
               url: u.toString(),
               connectTimeout: limit,

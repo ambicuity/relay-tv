@@ -224,8 +224,8 @@
     var L = window.__relayLive; if (!L) return null;
     if (p.live) {
       var u = L.streamUrl(p.ch); if (!u) return null;
-      var deintLive = wantsDeinterlace(p, null) && /^app:/.test(u);
-      return { key: 'live:' + p.ch + (deintLive ? ':deint' : ''), url: deintLive ? u + (u.indexOf('?') >= 0 ? '&' : '?') + 'deint=1' : u, live: true, file: !deintLive && !!(L.isVideoFile && L.isVideoFile(p.ch)), deinterlace: deintLive };
+      var isApp = /^app:/.test(u), deintLive = wantsDeinterlace(p, null) && isApp, convertLive = isApp && prefs().engine === 'convert';
+      return { key: 'live:' + p.ch + (deintLive ? ':deint' : '') + (convertLive ? ':convert' : ''), url: deintLive || convertLive ? u + (u.indexOf('?') >= 0 ? '&' : '?') + (deintLive ? 'deint=1' : 'engine=convert') : u, live: true, file: !deintLive && !convertLive && !!(L.isVideoFile && L.isVideoFile(p.ch)), deinterlace: deintLive };
     }
     var key = sourceKey(p);
     // Phones: a finished download plays from the device (desktop serves it through its own proxy).
@@ -234,11 +234,13 @@
     var v = L.vodUrl(p.kind || p.sid !== undefined ? p : p.title); if (!v) return null;
     var audio = audioChoice[key] || 0, info = mediaInfo[key];
     var deint = wantsDeinterlace(p, info) && /^app:/.test(v);
-    var remux = audio > 0 || deint || !!(info && info.plan && info.plan.mode !== 'direct');
-    var params = remux ? 'audio=' + audio + '&t=' + Math.round(offset) + (deint ? '&deint=1' : '') : '';
-    var url = remux ? v + (v.indexOf('?') >= 0 ? '&' : '?') + params : v;
-    var engineName = !remux ? 'direct' : deint || (info && info.plan && info.plan.mode === 'transcode') ? 'transcode' : 'remux';
-    return { key: key + ':a' + audio + (remux ? ':t' + Math.round(offset) : '') + (deint ? ':deint' : ''), url: url, live: false, remux: remux, engine: engineName, deinterlace: deint };
+    // The viewer's engine on computers (shell/video-settings.js): ffmpeg for everything, or never by itself.
+    var engine = /^app:/.test(v) ? prefs().engine : 'auto', convert = engine === 'convert';
+    var remux = audio > 0 || deint || convert || engine !== 'direct' && !!(info && info.plan && info.plan.mode !== 'direct');
+    var params = remux ? 'audio=' + audio + '&t=' + Math.round(offset) + (deint ? '&deint=1' : '') + (convert ? '&engine=convert' : '') : engine === 'direct' ? 'engine=direct' : '';
+    var url = params ? v + (v.indexOf('?') >= 0 ? '&' : '?') + params : v;
+    var engineName = !remux ? 'direct' : deint || convert || (info && info.plan && info.plan.mode === 'transcode') ? 'transcode' : 'remux';
+    return { key: key + ':a' + audio + (remux ? ':t' + Math.round(offset) : '') + (deint ? ':deint' : '') + (convert ? ':convert' : ''), url: url, live: false, remux: remux, engine: engineName, deinterlace: deint };
   }
   function restartKeepingPosition() {
     var c = design(); if (!c || !c.state.player) return;
@@ -424,6 +426,7 @@
   function retry(e) {
     if (e && e.stopPropagation) e.stopPropagation();
     var at = video ? position() || startedAt : offset;
+    if (window.__relayNativeVideo) window.__relayNativeVideo.forget(currentKey);
     stop();
     offset = at;
     if (root) root.setState({ streamErr: false });
@@ -483,7 +486,8 @@
   }
   function start(src, container) {
     stop();
-    video = document.createElement('video');
+    var N = window.__relayNativeVideo, isNative = !!N && N.wants(src.key, !!window.__relayMediaProxy && !src.live && window.__relayMediaProxy.unsupported(src.url)); // the second engine (shell/native-video.js)
+    video = isNative ? N.create() : document.createElement('video');
     video.className = 'relay-video';
     video.autoplay = true; video.playsInline = true;
     video.muted = !!root.state.muted;
@@ -503,7 +507,7 @@
     var playingVideo = video;
     var relay = window.__relayMediaProxy; // iOS only (shell/media-proxy.js)
     var isFile = !src.live || src.file; // a movie, an episode or a video file listed in an M3U playlist
-    var opened = relay && isFile ? relay.first(src.url) : src.url;
+    var opened = relay && isFile && !isNative ? relay.first(src.url) : src.url;
     var chosenSub = subtitleChoice[sourceKey(root.state.player)];
     if (chosenSub !== undefined && chosenSub !== -1 && !src.live) showSubtitle(root.state.player, chosenSub);
     video.addEventListener('ended', function () {
@@ -535,10 +539,11 @@
     applyPresentation();
     if (cast()) castCtl.attach(video);
     emit('source', video);
+    if (isNative) { playNative(src, playingVideo); return; }
     var M = window.mpegts, canPlayTs = !!(M && M.isSupported());
     var hls = /\.m3u8(?=[?#]|$)/i.test(src.url);
     // src.file: a video file listed in an M3U playlist; mpegts.js cannot read those, <video> can.
-    if (src.live && !hls && !src.file && canPlayTs) { playTs(relay ? relay.live(src.url) : src.url, playingVideo); return; }
+    if (src.live && !hls && !src.file && canPlayTs) { playTs(relay ? relay.live(src.url) : src.url, playingVideo, src); return; }
     if (src.live && hls) currentEngine = 'hls';
     // native HLS for live .m3u8; movies: progressive MP4/MKV through the proxy
     video.src = opened;
@@ -550,14 +555,14 @@
         warn('native HLS failed, falling back to MPEG-TS');
         try { video.removeAttribute('src'); } catch (e) {}
         var ts = src.url.replace(/\.m3u8(?=[?#]|$)/i, '.ts');
-        playTs(relay ? relay.live(ts) : ts, playingVideo);
+        playTs(relay ? relay.live(ts) : ts, playingVideo, src);
         return;
       }
-      if (src.live && src.file && /^app:/.test(src.url) && canPlayTs) {
+      if (src.live && src.file && /^app:/.test(src.url) && canPlayTs && mayConvert()) {
         // A codec Chromium cannot decode: the computer's ffmpeg converts it, as for broadcast channels.
         warn('video file refused, converting it');
         try { video.removeAttribute('src'); } catch (e) {}
-        playTs(src.url + (src.url.indexOf('?') >= 0 ? '&' : '?') + 'audio=0', playingVideo);
+        playTs(src.url + (src.url.indexOf('?') >= 0 ? '&' : '?') + 'audio=0', playingVideo, src);
         return;
       }
       var relayed = relay && isFile ? relay.retry(src.url, opened) : null;
@@ -569,30 +574,58 @@
         video.play().catch(function (e) { if (e && e.name !== 'AbortError') warn('autoplay blocked'); });
         return;
       }
+      if (switchEngine(src, playingVideo)) return;
       warn('media error'); var c = design(); if (c) c.setState({ streamErr: relay && !src.live && relay.unsupported(src.url) ? 'format' : true });
     });
     video.play().catch(function (e) { if (e && e.name !== 'AbortError') warn('autoplay blocked'); });
   }
+  function playNative(src, playingVideo) {
+    currentEngine = 'native-app';
+    video.isLive = src.live && !src.file;
+    video.addEventListener('systempause', function () { if (video === playingVideo) root.setState({ paused: true }); });
+    video.addEventListener('silent', function () { if (video === playingVideo) notify(tr('pl.dolby', 'This channel’s Dolby audio can’t be played on this device: playing it without that sound track.')); });
+    video.addEventListener('trackschange', function () { if (video === playingVideo) emit('tracks'); });
+    video.addEventListener('error', function () {
+      if (video !== playingVideo) return;
+      window.__relayNativeVideo.forget(src.key);
+      warn('media error (native) ' + (video.error && video.error.message || '')); var c = design(); if (c) c.setState({ streamErr: true });
+    });
+    var relay = window.__relayMediaProxy;
+    // A channel's playlist names its parts relative to itself, so it keeps its own address.
+    video.src = !relay || /\.m3u8(?=[?#]|$)/i.test(src.url) ? src.url : video.isLive ? relay.live(src.url) : relay.native(src.url);
+    video.play();
+  }
+  /** Automatic: what the system player cannot open goes to the native engine, from the same place. */
+  function switchEngine(src, failedVideo) {
+    var N = window.__relayNativeVideo;
+    if (!src || video !== failedVideo || !N || !N.takeOver(src.key)) return false;
+    warn('system player failed, using ' + N.name);
+    var at = src.live ? 0 : position() || startedAt, container = failedVideo.parentElement;
+    if (!container) return false;
+    stop(); offset = at; start(src, container);
+    return true;
+  }
   // mpegts.js reports an audio codec MSE rejects as e.g. "...type provided ('audio/mp4;codecs=ac-3') is unsupported".
-  var LIVE_MAX_LATENCY_S = 10, LIVE_MIN_BUFFER_S = 4;
+  var LIVE_MIN_BUFFER_S = 4, LIVE_LATENCY_RATIO = 2.5; // may fall this many buffers behind before catching up
   var LIVE_PROXY = /^http:\/\/127\.0\.0\.1:\d+\/p\/[0-9a-f]+\/live\.ts\?/;
   function unsupportedAudio(info) { return /audio\/mp4;\s*codecs=["']?(ac-3|ec-3)/i.test(String(info && info.msg || '')); }
   function notify(text) { var c = design(); if (!c) return; if (typeof c.toastMsg === 'function') c.toastMsg(text); else if (typeof c.flash === 'function') c.flash(text); }
-  function playTs(url, playingVideo, dolbyDropped) {
+  function mayConvert() { return prefs().engine !== 'direct'; }
+  function playTs(url, playingVideo, src, dolbyDropped) {
     var M = window.mpegts;
-    currentEngine = /[?&]deint=/.test(url) ? 'transcode' : /[?&]audio=/.test(url) ? 'remux' : 'mpegts';
+    currentEngine = /[?&](deint|engine)=/.test(url) ? 'transcode' : /[?&]audio=/.test(url) ? 'remux' : 'mpegts';
     // Latency chasing with mpegts.js's defaults (jump to the live edge when >1.5 s behind, keep 0.5 s)
     // starved playback on Wi-Fi phones: a forward seek every second and constant re-buffering.
-    engine = M.createPlayer({ type: 'mpegts', isLive: true, url: url }, { enableStashBuffer: true, stashInitialSize: 384 * 1024, liveBufferLatencyChasing: true, liveBufferLatencyMaxLatency: LIVE_MAX_LATENCY_S, liveBufferLatencyMinRemain: LIVE_MIN_BUFFER_S, lazyLoad: false });
+    engine = M.createPlayer({ type: 'mpegts', isLive: true, url: url }, { enableStashBuffer: true, stashInitialSize: 384 * 1024, liveBufferLatencyChasing: true, liveBufferLatencyMaxLatency: (prefs().liveBuffer || LIVE_MIN_BUFFER_S) * LIVE_LATENCY_RATIO, liveBufferLatencyMinRemain: prefs().liveBuffer || LIVE_MIN_BUFFER_S, lazyLoad: false });
     engine.attachMediaElement(video);
     engine.on(M.Events.ERROR, function (type, detail, info) {
       if (video !== playingVideo) return;
       warn('stream error ' + type + '/' + detail);
       // First failure of a native TS stream (e.g. an audio codec Chromium cannot decode): retry through the
       // shell's remux (audio to AAC) before giving up.
-      if (!/[?&]audio=/.test(url) && /^app:/.test(url)) {
+      if (!/[?&]audio=/.test(url) && /^app:/.test(url) && mayConvert()) {
         if (engine) { try { engine.pause(); engine.unload(); engine.detachMediaElement(); engine.destroy(); } catch (e) {} engine = null; }
-        playTs(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'audio=0', playingVideo);
+        playTs(url + (url.indexOf('?') >= 0 ? '&' : '?') + 'audio=0', playingVideo, src);
         return;
       }
       // Android: no ffmpeg to convert audio the WebView cannot decode (Dolby AC-3/E-AC-3). The app's
@@ -601,9 +634,11 @@
       if (!dolbyDropped && unsupportedAudio(info) && LIVE_PROXY.test(url)) {
         if (engine) { try { engine.pause(); engine.unload(); engine.detachMediaElement(); engine.destroy(); } catch (e) {} engine = null; }
         notify(tr('pl.dolby', 'This channel’s Dolby audio can’t be played on this device: playing it without that sound track.'));
-        playTs(url + '&dolby=drop', playingVideo, true);
+        playTs(url + '&dolby=drop', playingVideo, src, true);
         return;
       }
+      // A dropped or busy connection is no reason to change engine, unless the channel's playlist failed before.
+      if ((type !== 'NetworkError' || /\.m3u8(?=[?#]|$)/i.test(src.url)) && switchEngine(src, playingVideo)) return;
       var c = design(); if (c) c.setState({ streamErr: true });
     });
     engine.load();
@@ -707,7 +742,7 @@
   }
   function scrobble(action) {
     var I = window.__relayIntegrations, t = I && I.trakt.client(), item = titleItem && traktItem(titleItem);
-    if (!t || !item) return;
+    if (!t || !item || window.__relayIosPrefs && !window.__relayIosPrefs.get('traktSync')) return;
     var dur = titleDuration || duration(), pct = dur > 0 ? position() / dur * 100 : 0;
     t.scrobble(action, item, pct).catch(function (err) { warn('Trakt scrobble failed: ' + (err && err.message)); });
   }

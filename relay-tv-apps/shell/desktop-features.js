@@ -236,6 +236,15 @@
     }
     if (window.__relayIntegrations) window.__relayIntegrations.onChange(function () { root.setState({}); });
 
+    /** Video engine and refresh rate (shell/video-settings.js) in the design's rows. */
+    function videoGroups() {
+      var V = window.RelayVideoSettings, accent = root.acc(); if (!V) return [];
+      return V.groups(window, {
+        radio: function (r) { return { label: r.label, hint: r.hint, isRadio: true, weight: 500, radioBg: r.isOn ? accent : 'rgba(255,255,255,.08)', radioRing: r.isOn ? 'none' : 'inset 0 0 0 1px rgba(255,255,255,.3)', radioDot: r.isOn ? '#fff' : 'transparent', click: r.click, hover: 'background:rgba(255,255,255,.04);' }; },
+        toggle: function (r) { return Object.assign({ label: r.label, hint: r.hint, icon: icon(r.icon), isToggle: true, toggle: function (e) { if (e && e.stopPropagation) e.stopPropagation(); r.click(); }, click: r.click }, root.sw(r.isOn)); },
+      }, function () { root.setState({}); });
+    }
+
     function openPlayerPanel(panel) {
       if (!root.state.player) return explain('Start playback first', 'Open a channel, movie or episode, then use the player controls to change audio, subtitles and playback options.');
       root.setState({ settings: false, focus: 'main' });
@@ -292,7 +301,7 @@
       if (sub === 'VPN location') return normalized(page('VPN location', 'Network', vpnLocationGroups()));
       if (sub) return data; // The player supplies real OpenSubtitles sign-in actions.
       if (s.tab === 'general') data.groups = profilesGroup().concat(window.__relayDownloads ? [window.__relayDownloads.settingsGroup(link, info)] : []).concat(data.groups.filter(function (group) { return group.title === 'Clean up storage' && !!window.__relayStorage; })).map(function (group) { return Object.assign({}, group, { rows: group.rows.map(function (row) { return row.label === 'Metadata (TMDB)' ? Object.assign({}, row, { label: 'Series details' }) : row; }) }); }).concat([{ title: 'Troubleshooting', rows: [{ label: 'Simulate offline', hint: 'Block playback and refresh in Relay for troubleshooting.', icon: icon('wifi-off'), isToggle: true, ...root.sw(s.prefs.offline), toggle: function (e) { if (e) e.stopPropagation(); root.setPref('offline', !s.prefs.offline); }, click: function () { root.setPref('offline', !s.prefs.offline); } }] }]);
-      if (s.tab === 'playback') data.groups = [{ title: 'Player controls', footer: 'Available controls depend on the active stream. Relay manages decoding and buffering automatically.', rows: [link('Audio tracks', 'audio-lines', function () { openPlayerPanel('audio'); }), link('Subtitles', 'captions', function () { openPlayerPanel('subtitles'); }), { label: 'Skip interval', icon: icon('rotate-cw'), isSeg: true, opts: root.seg(['10', '15', '30'], String(s.prefs.skip), function (value) { root.setPref('skip', value); }) }] }];
+      if (s.tab === 'playback') data.groups = [{ title: 'Player controls', footer: 'Available controls depend on the active stream. Relay manages buffering automatically.', rows: [link('Audio tracks', 'audio-lines', function () { openPlayerPanel('audio'); }), link('Subtitles', 'captions', function () { openPlayerPanel('subtitles'); }), { label: 'Skip interval', icon: icon('rotate-cw'), isSeg: true, opts: root.seg(['10', '15', '30'], String(s.prefs.skip), function (value) { root.setPref('skip', value); }) }] }].concat(videoGroups());
       if (s.tab === 'appearance') {
         var available = ['Home sections', 'Show favorites', 'Favorites first', 'Sidebar icon size', 'Accent color', 'Artwork size', 'System', 'Light', 'Dark', 'Colorful', 'Greyscale', 'Grid', 'List'];
         data.groups = data.groups.map(function (group) { return Object.assign({}, group, { rows: group.rows.filter(function (row) { return available.indexOf(row.label) !== -1; }) }); }).filter(function (group) { return group.rows.length; });

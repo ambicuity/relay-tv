@@ -56,7 +56,7 @@
     if (shell && shell.xmltv) return shell.xmltv.load(url); // desktop: parsed in the main process
     var http = C && C.isNativePlatform && C.isNativePlatform() && C.isPluginAvailable && C.isPluginAvailable('RelayHttp') && (C.Plugins.RelayHttp || C.registerPlugin('RelayHttp'));
     if (http && C.convertFileSrc) {
-      return http.download({ url: url, readTimeout: 300000, headers: { 'User-Agent': 'RelayTV/2.0' } }).then(function (r) {
+      return http.download({ url: url, readTimeout: 300000, headers: { 'User-Agent': (window.__relayUserAgent && window.__relayUserAgent()) || 'RelayTV/2.0' } }).then(function (r) {
         var done = function () { return http.remove({ path: r.path }).catch(function () {}); };
         if (r.status < 200 || r.status >= 300) return done().then(function () { throw new Error('The guide server answered ' + r.status + '.'); });
         return fetch(C.convertFileSrc(r.path)).then(function (res) { return parse(res.body); }).then(function (out) { return done().then(function () { return out; }); }, function (err) { return done().then(function () { throw err; }); });
@@ -122,7 +122,7 @@
     (function whenLibrary() {
       if (!window.__relayLive || !window.__relayEpg) { if (++tries < 120) setTimeout(whenLibrary, 500); return; }
       applyAll(); changed();
-      setTimeout(function () { sources.forEach(function (s) { var c = cached[s.url]; if (!c || c.lib !== library() || Date.now() - c.at > REFRESH_MS) refresh(s.url); }); }, START_DELAY_MS);
+      setTimeout(function () { var O = window.__relayIosPrefs; if (O && !O.get('epgAuto')) return; sources.forEach(function (s) { var c = cached[s.url]; if (!c || c.lib !== library() || Date.now() - c.at > REFRESH_MS) refresh(s.url); }); }, START_DELAY_MS);
     })();
   }).catch(function (err) { console.warn('[relay-xmltv] guide sources unavailable: ' + (err && err.message)); });
 

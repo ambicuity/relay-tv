@@ -175,11 +175,13 @@ function cachedProbe(url) { return probes.get(url) || null; }
 // Decides how a stream reaches the <video> element. Deinterlacing needs decoded frames, so it
 // always means a transcode (the player only asks for it when the user turned it on, or in Auto
 // mode when the probe reported an interlaced picture).
-function plan(info, { audio, deinterlace } = {}) {
+function plan(info, { audio, deinterlace, convert } = {}) {
   const tracks = Array.isArray(info.audio) ? info.audio : [];
   const chosen = Number.isInteger(audio) && tracks[audio] ? audio : 0;
   // `video` is the ordinal of the programme picture among video streams when cover art precedes it.
-  const decision = decide(info, tracks, chosen, !!deinterlace);
+  const decided = decide(info, tracks, chosen, !!deinterlace);
+  // `convert`: the viewer chose FFmpeg for every video (Settings ▸ Playback).
+  const decision = convert && decided.mode !== 'transcode' ? { mode: 'transcode', audio: chosen, reason: 'requested' } : decided;
   return info.videoIndex > 0 ? { ...decision, video: info.videoIndex } : decision;
 }
 function decide(info, tracks, chosen, deinterlace) {

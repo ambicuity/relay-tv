@@ -21,7 +21,7 @@ const CLIP_SECONDS = 120;
 const STREAM_BYTES_PER_SECOND = 3 * 1024 * 1024;
 const SLOT_RELEASE_MS = 500;
 const streams = { active: 0, peak: 0, opens: [], refused: 0 };
-const fixtureAccount = { expired: false }; // tests flip this to see an expired trial
+const fixtureAccount = { expired: false, connections: 1 }; // tests flip these: an expired trial, a provider with more connections
 function fixtureClip() {
   if (existsSync(CLIP)) return CLIP;
   const ffmpeg = createRequire(path.join(ROOT, '..', 'desktop', 'package.json'))('ffmpeg-static');
@@ -31,7 +31,7 @@ function fixtureClip() {
 }
 function serveFixtureStream(req, res) {
   if (fixtureAccount.expired) { res.writeHead(403); return res.end('Account expired'); }
-  if (streams.active > 0) { streams.refused += 1; res.writeHead(406); return res.end('Not Acceptable'); }
+  if (streams.active >= fixtureAccount.connections) { streams.refused += 1; res.writeHead(406); return res.end('Not Acceptable'); }
   const file = fixtureClip(), size = statSync(file).size;
   const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
   const start = m ? Number(m[1]) : 0, end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
@@ -80,6 +80,7 @@ http.createServer(async (req, res) => {
     if (process.env.RELAY_TEST_PROVIDER === '1' && url.pathname === '/test-provider/stats') {
       if (url.searchParams.get('reset') === '1') Object.assign(streams, { peak: streams.active, opens: [], refused: 0 });
       if (url.searchParams.has('expired')) fixtureAccount.expired = url.searchParams.get('expired') === '1';
+      if (url.searchParams.has('connections')) fixtureAccount.connections = Number(url.searchParams.get('connections')) || 1;
       res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
       return res.end(JSON.stringify(streams));
     }

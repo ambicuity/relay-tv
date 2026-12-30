@@ -351,5 +351,5 @@
     if (item) desktopDetail(c, values, item);
     return seriesValues(c, values);
   }
-  window.__relayCatalogUI = Object.freeze({ mobile: mobile, forget: forget, refresh: refresh, desktop: desktop, browsePageSize: browsePageSize, opened: opened, openMobile: openMobile, playSeries: playSeries });
+  window.__relayCatalogUI = Object.freeze({ mobile: mobile, forget: forget, refresh: refresh, desktop: desktop, browsePageSize: browsePageSize, opened: opened, openMobile: openMobile, playSeries: playSeries, playEpisode: playEpisode });
 })();

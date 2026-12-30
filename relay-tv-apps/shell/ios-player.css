@@ -1,0 +1,81 @@
+/* The iPhone's video screen (markup: scripts/ios-templates.mjs, behaviour: shell/ios-player.js).
+   Upright, the picture sits under the header with its time bar below it; in full screen the same element is
+   turned a quarter clockwise, so its left edge is at the phone's top (camera) and its right at the bottom. */
+.ixp { --ixp-card: #1c1c1f; --ixp-grey: #9b9ba1; --ixp-head: 60px; position: absolute; inset: 0; z-index: 55; display: flex; flex-direction: column; background: #000; color: #fff; animation: mUp .38s cubic-bezier(.32,.72,0,1); }
+.ixp-head { display: flex; align-items: center; flex: none; height: var(--ixp-head); margin-top: var(--ix-top); padding: 0 16px; }
+.ixp-space { flex: none; width: 100%; padding-top: 56.25%; margin-bottom: 58px; }
+.ixp-pill { display: flex; border-radius: 22px; } .ixp-pill:empty { display: none; }
+.ixp-pill, .ixp-solo { background: rgba(58,58,63,.62); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%); box-shadow: inset 0 0 0 .7px rgba(255,255,255,.14); }
+.ixp-pb { width: 48px; height: 44px; display: flex; align-items: center; justify-content: center; color: #fff; touch-action: manipulation; transition: transform .15s; } .ixp-solo { width: 44px; border-radius: 50%; flex: none; }
+.ixp-pb:active, .ixp-jump:active, .ixp-play:active, .ixp-next:active { transform: scale(.88); }
+.ixp-fav { color: #ff375f; }
+
+/* ---- the picture ---- */
+.ixp-stage { --l: 12px; --r: 12px; position: absolute; top: calc(var(--ix-top) + var(--ixp-head)); left: 0; right: 0; z-index: 3; aspect-ratio: 16 / 9; background: #000; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.ixp-full .ixp-stage { --l: max(24px, var(--ix-top)); --r: max(24px, env(safe-area-inset-bottom)); top: 50%; left: 50%; right: auto; aspect-ratio: auto; transform: rotate(90deg); }
+.ixp-full .ixp-about, .ixp-full .ixp-body, .ixp-full .ixp-head { visibility: hidden; }
+.ixp-label { position: absolute; inset: 0; color: transparent; font-size: 1px; }
+.ixp-shade, .ixp-ctl { position: absolute; inset: 0; opacity: 0; transition: opacity .22s; }
+.ixp-shade { background: rgba(0,0,0,.34); pointer-events: none; } .ixp-full .ixp-shade { background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.2) 32%, rgba(0,0,0,.2) 62%, rgba(0,0,0,.72)); }
+.ixp-ctl { pointer-events: none; }
+.ixp-stage[data-on] .ixp-shade, .ixp-stage[data-on] .ixp-ctl { opacity: 1; } .ixp-stage[data-on] .ixp-ctl [role="button"] { pointer-events: auto; }
+.ixp-ctl [role="button"] { pointer-events: none; }
+.ixp-top { position: absolute; top: 14px; left: var(--l); right: calc(var(--r) + 56px); display: flex; align-items: center; gap: 12px; }
+.ixp-name { flex: 1; min-width: 0; } .ixp-name b, .ixp-name span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ixp-name b { font-size: 17px; line-height: 21px; } .ixp-name > span { font-size: 13px; color: rgba(255,255,255,.72); }
+.ixp-more { position: absolute; top: 8px; right: var(--r); } .ixp-full .ixp-more { top: 14px; }
+.ixp-mid { position: absolute; top: 50%; left: 50%; display: flex; align-items: center; gap: 34px; transform: translate(-50%, -50%); } .ixp-full .ixp-mid { gap: 62px; }
+.ixp-play, .ixp-jump { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 50%; touch-action: manipulation; transition: transform .15s; }
+.ixp-play { width: 60px; height: 60px; } .ixp-play .ix-i { width: 36px; height: 36px; } .ixp-jump { width: 52px; height: 52px; } .ixp-jump .ix-i { width: 34px; height: 34px; }
+.ixp-full .ixp-play { width: 76px; height: 76px; } .ixp-full .ixp-play .ix-i { width: 46px; height: 46px; } .ixp-full .ixp-jump { width: 62px; height: 62px; } .ixp-full .ixp-jump .ix-i { width: 40px; height: 40px; }
+.ixp-jump > span { position: absolute; inset: 1px 0 0; display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 700; }
+.ixp-stage[data-busy] .ixp-play .ix-i, .ixp-stage[data-scrub] .ixp-mid { opacity: 0; }
+.ixp-bl { position: absolute; left: var(--l); bottom: 8px; } .ixp-br { position: absolute; right: var(--r); bottom: 8px; }
+.ixp-full .ixp-bl, .ixp-full .ixp-br { bottom: 68px; }
+.ixp-hint { position: absolute; top: 50%; left: 14%; padding: 9px 14px; border-radius: 18px; background: rgba(0,0,0,.55); font-size: 15px; font-weight: 700; opacity: 0; transform: translateY(-50%) scale(.9); transition: opacity .18s, transform .18s; pointer-events: none; }
+.ixp-hint[data-side="forward"] { left: auto; right: 14%; } .ixp-hint[data-on] { opacity: 1; transform: translateY(-50%); }
+.ixp-live { position: absolute; left: var(--l); top: 14px; padding: 3px 7px; border-radius: 6px; background: #d70015; font-size: 11px; font-weight: 700; pointer-events: none; } .ixp-full .ixp-live { top: auto; bottom: 26px; }
+.ixp-next { position: absolute; right: var(--r); bottom: 62px; z-index: 2; display: none; align-items: center; gap: 8px; height: 42px; padding: 0 17px; border-radius: 21px; background: #fff; color: #000; font-size: 15px; font-weight: 600; } .ixp-stage[data-next] .ixp-next { display: flex; } .ixp-next .ix-i { width: 16px; height: 16px; } .ixp-full .ixp-next { bottom: 124px; }
+.ixp-err { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 0 24px; background: rgba(0,0,0,.84); text-align: center; } .ixp-err > .ix-i { width: 24px; height: 24px; color: #ffcc00; } .ixp-err b { font-size: 15px; } .ixp-err p { margin: 0; font-size: 12.5px; line-height: 1.35; color: rgba(255,255,255,.78); } .ixp-err > div:last-child { display: flex; gap: 8px; margin-top: 6px; }
+.ixp-try { height: 34px; padding: 0 16px; display: flex; align-items: center; border-radius: 17px; background: #fff; color: #000; font-size: 14px; font-weight: 600; } .ixp-quiet { background: rgba(255,255,255,.2); color: #fff; }
+
+/* ---- time bar ---- */
+.ixp-time { position: absolute; top: 100%; left: 0; right: 0; height: 58px; font-size: 12.5px; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ixp-grey); }
+.ixp-full .ixp-time { top: auto; bottom: 8px; left: var(--l); right: var(--r); opacity: 0; pointer-events: none; transition: opacity .22s; color: #fff; } .ixp-full .ixp-stage[data-on] .ixp-time { opacity: 1; pointer-events: auto; }
+.ixp-bar { --at: 0; --ahead: 0; position: absolute; top: -4px; left: 16px; right: 16px; height: 44px; touch-action: none; } .ixp-full .ixp-bar { left: 0; right: 0; }
+.ixp-rail { position: absolute; top: 18px; left: 0; right: 0; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.22); transition: transform .18s; } .ixp-stage[data-scrub] .ixp-rail { transform: scaleY(1.4); }
+.ixp-rail > div { position: absolute; inset: 0; transform-origin: 0 50%; } .ixp-ahead { background: rgba(255,255,255,.2); transform: scaleX(var(--ahead)); } .ixp-fill { background: var(--ix-accent); transform: scaleX(var(--at)); }
+.ixp-thumb { position: absolute; top: 22px; left: 0; width: 100%; height: 0; pointer-events: none; transform: translateX(calc(var(--at) * 100%)); }
+.ixp-knob { position: absolute; top: -10px; left: -10px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); transition: transform .18s; } .ixp-stage[data-scrub] .ixp-knob { transform: scale(1.35); }
+.ixp-bubble { position: absolute; bottom: 25px; left: 50%; padding: 3px 8px; border-radius: 9px; background: #fff; color: #000; font-size: 12px; font-weight: 700; opacity: 0; transform: translateX(-50%); transition: opacity .15s; } .ixp-stage[data-scrub] .ixp-bubble { opacity: 1; }
+.ixp-now, .ixp-left { position: absolute; top: 36px; pointer-events: none; } .ixp-now { left: 16px; } .ixp-left { right: 16px; } .ixp-full .ixp-now { left: 0; } .ixp-full .ixp-left { right: 0; }
+
+/* ---- subtitles: always inside the picture's safe area ---- */
+.ixp-cues { position: absolute; left: var(--l); right: var(--r); bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; pointer-events: none; transition: transform .22s; }
+.ixp-full .ixp-cues { bottom: 26px; } .ixp-stage[data-on] .ixp-cues { transform: translateY(-46px); } .ixp-full .ixp-stage[data-on] .ixp-cues { transform: translateY(-92px); }
+.ixp-cues > div { max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--cue, 20px); font-weight: 500; line-height: 1.32; } .ixp-cues > div > span { padding: .06em .36em; border-radius: .2em; background: rgba(0,0,0,.7); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.ixp-outline > div > span { background: none; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 4px #000, 0 0 8px rgba(0,0,0,.8); }
+
+/* ---- below the picture ---- */
+.ixp-about { flex: none; padding: 6px 16px 14px; } .ixp-about h1 { margin: 0; font-size: 22px; font-weight: 700; line-height: 26px; letter-spacing: -.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .ixp-about p { margin: 3px 0 0; font-size: 14.5px; line-height: 19px; color: var(--ixp-grey); }
+.ixp-tags { display: flex; align-items: center; min-width: 0; margin-top: 9px; font-size: 13.5px; color: var(--ixp-grey); } .ixp-tags .ix-look { width: 22px; height: 22px; margin-right: 6px; border-radius: 7px; } .ixp-tags .ix-look .ix-i { width: 14px; height: 14px; }
+.ixp-tag { min-width: 0; margin-left: 10px; padding: 3px 9px; border-radius: 8px; background: var(--ixp-card); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ixp-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); } .ixp-body::-webkit-scrollbar { display: none; }
+.ixp-body h2 { margin: 8px 0 10px; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
+.ixp-body .ix-guides { padding: 0; } .ixp-body .ix-gnow, .ixp-body .ix-t2 { color: #fff; } .ixp-body .ix-fill { background: rgba(255,159,10,.2); } .ixp-body .ix-cap { padding-left: 4px; } .ixp-body .ix-gline, .ixp-body .ix-sub { color: var(--ixp-grey); }
+.ixp-body .ix-art { background-color: var(--ixp-card); }
+.ixp-playing .ix-art::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.6); } .ixp-here { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: var(--ix-accent); } .ixp-here .ix-i { width: 38px; height: 38px; }
+.ixp-eps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; } .ixp-ep { display: flex; align-items: center; gap: 12px; padding: 7px; border-radius: 15px; background: var(--ixp-card); transition: transform .15s; } .ixp-ep:active { transform: scale(.975); } .ixp-on { background: rgba(255,159,10,.2); } .ixp-on span { color: var(--ix-accent); }
+.ixp-still { width: 112px; height: 63px; flex: none; border-radius: 10px; } .ixp-etext { flex: 1; min-width: 0; } .ixp-etext b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 19px; } .ixp-etext > span { font-size: 13px; color: var(--ixp-grey); }
+.ixp-on .ixp-etext > span { color: var(--ix-accent); }
+.ixp-wait { display: flex; align-items: center; gap: 10px; padding: 14px 0; font-size: 14px; color: var(--ixp-grey); }
+
+/* The shared overlay (shell/player-ui.js) keeps its settings panel, lock, spinner and notices here. */
+html.relay-iphone { --rp-accent: #ff9f0a; }
+.relay-iphone .rp-gestures, .relay-iphone .rp-cluster, .relay-iphone .rp-scrub, .relay-iphone .rp-indicator { display: none; }
+.relay-iphone .rp-chip.rp-on { color: var(--ix-ink); }
+.relay-iphone .rp-portrait .rp-panel-backdrop { position: fixed; } .relay-iphone .rp-portrait .rp-panel, .relay-iphone .rp-portrait .rp-panel.rp-tall { position: fixed; top: auto; bottom: 0; max-height: 68vh; border-radius: 30px 30px 0 0; }
+.relay-iphone .rp-landscape .rp-panel { right: var(--r); }
+@media (prefers-reduced-motion: reduce) { .ixp { animation: none; } .ixp-stage *, .ixp-pb { transition: none !important; } }
+/* The video screen is dark in both themes. */
+.ixp { --ix-logo: #26262a; --ix-blank: #46464c; --ix-press: #2c2c30; --ix-text: #fff; }
+.ixp-stage:has(.ixp-err) .ixp-mid, .ixp-stage:has(.ixp-err) .ixp-pill:not(.ixp-top *) { visibility: hidden; }

@@ -125,7 +125,9 @@
     Object.keys(tracked).forEach(function (id) { tracked[id].forEach(apply); });
     rerender();
   }
+  /** Drops the provider listings kept in memory; what is on screen is asked for again. */
+  function forget() { listings = Object.create(null); requested = Object.create(null); rerender(); }
   function clearExternal() { external = Object.create(null); }
-  window.__relayEpg = Object.freeze({ ensure: ensure, addExternal: addExternal, clearExternal: clearExternal, slotsFor: slotsFor, nowMinutes: nowMinutes, fmt: fmt, refresh: refresh, find: find });
+  window.__relayEpg = Object.freeze({ ensure: ensure, addExternal: addExternal, clearExternal: clearExternal, slotsFor: slotsFor, nowMinutes: nowMinutes, fmt: fmt, refresh: refresh, forget: forget, find: find });
   if (typeof setInterval === 'function' && window.relayShell) setInterval(refresh, REFRESH_MS);
 })();

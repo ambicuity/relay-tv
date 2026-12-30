@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var HOLD_MS = 450, HOLD_SLOP = 10, ROW_STEP = 64, DISMISS_PX = 90, ACCOUNT_TTL_MS = 60000, TICK_MS = 50;
-  var held = 0, lastHome = null, server = { at: 0, id: '', data: null, error: '' };
+  var zapping = 0, held = 0, lastHome = null, server = { at: 0, id: '', data: null, error: '' };
   document.documentElement.classList.add('relay-iphone');
 
   function S() { return window.__relayIosStore; }
@@ -40,20 +40,39 @@
     function move(ev) { dy = ev.touches[0].clientY - startY; sheet.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : ''; }
     function end() {
       el.removeEventListener('touchmove', move); el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
-      sheet.style.transform = '';
-      if (dy > DISMISS_PX && sheet.previousElementSibling) sheet.previousElementSibling.click();
+      if (dy > DISMISS_PX && sheet.previousElementSibling) sheet.previousElementSibling.click(); // leaves from where the finger left it
+      else window.__relayIosMotion.settle(sheet);
     }
     el.addEventListener('touchmove', move, { passive: true }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
   }, { passive: true });
+  /** Featured follows the finger sideways; its neighbours' pictures wait beside it. */
   function heroSwipe(hero) {
     return function (e) {
-      var el = e.target, x = e.touches[0].clientX, y = e.touches[0].clientY;
-      function end(ev) {
-        el.removeEventListener('touchend', end); el.removeEventListener('touchcancel', end);
-        var t = ev.changedTouches[0], dx = t.clientX - x;
-        if (ev.type === 'touchend' && Math.abs(dx) > 50 && Math.abs(dx) > 2 * Math.abs(t.clientY - y)) (dx < 0 ? hero.next : hero.previous)();
+      var el = e.target, box = e.currentTarget || el.closest('.ix-hero'), track = box.querySelector('.ix-hero-track'), text = box.querySelector('.ix-hero-text');
+      var x = e.touches[0].clientX, y = e.touches[0].clientY, dx = 0, isSideways = null, width = box.clientWidth, isStill = window.__relayIosMotion.isOff();
+      if (box.__ixMoving) return;
+      function at(d) { track.style.transform = d ? 'translate3d(' + d + 'px,0,0)' : ''; text.style.transform = d ? 'translate3d(' + d * 0.6 + 'px,0,0)' : ''; text.style.opacity = d ? String(Math.max(0, 1 - Math.abs(d) / width * 1.6)) : ''; }
+      function move(ev) {
+        var t = ev.touches[0]; dx = t.clientX - x;
+        if (isSideways === null && Math.max(Math.abs(dx), Math.abs(t.clientY - y)) > HOLD_SLOP) isSideways = Math.abs(dx) > Math.abs(t.clientY - y);
+        if (!isSideways) return;
+        if (ev.cancelable) ev.preventDefault();
+        if (!isStill) at(dx);
       }
-      el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+      function end(ev) {
+        ['touchmove', 'touchend', 'touchcancel'].forEach(function (n) { el.removeEventListener(n, n === 'touchmove' ? move : end); });
+        if (!isSideways) return;
+        var go = ev.type === 'touchend' && Math.abs(dx) > 50, change = function () { (dx < 0 ? hero.next : hero.previous)(); };
+        if (isStill) { if (go) change(); return; }
+        var to = go ? (dx < 0 ? -width : width) : 0, time = { duration: 300, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' }; box.__ixMoving = true;
+        var slide = track.animate([{ transform: 'translate3d(' + dx + 'px,0,0)' }, { transform: 'translate3d(' + to + 'px,0,0)' }], time);
+        var fade = text.animate([{ transform: text.style.transform, opacity: text.style.opacity || 1 }, { transform: 'translate3d(' + to * 0.6 + 'px,0,0)', opacity: go ? 0 : 1 }], time);
+        slide.onfinish = function () {
+          if (go) change();
+          Promise.resolve().then(function () { at(0); slide.cancel(); fade.cancel(); box.__ixMoving = false; if (go) text.animate([{ opacity: 0, transform: 'translate3d(' + (dx < 0 ? 36 : -36) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' }); });
+        };
+      }
+      el.addEventListener('touchmove', move, { passive: false }); el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
     };
   }
 
@@ -113,7 +132,7 @@
     var page = function (sub) { return function () { c.setState({ menu: null, settings: true, sub: sub, subStack: [] }); }; };
     var act = function (label, name, run) { return { label: label, icon: icon(name), run: run }; };
     return {
-      pickerOpen: menu === 'playlists', infoOpen: menu === 'more', close: function () { c.setState({ menu: null }); },
+      pickerOpen: menu === 'playlists', infoOpen: menu === 'more', close: function () { window.__relayIosMotion.leave(menu === 'playlists' ? '[data-screen-label="My playlists"]' : '[data-screen-label="Playlist"]', function () { c.setState({ menu: null }); }); },
       accounts: list.map(function (a, i) { return { name: a.name, icon: icon(a.icon), color: a.color, on: a.active, line: i > 0, select: function () { if (a.active) c.setState({ menu: null }); else switchPlaylist(c, a.id); } }; }),
       add: function () { c.openAdd(); }, name: active ? active.name : 'Playlist', server: menu === 'more' ? serverRows() : [],
       actions: [act('Reload', 'rotate-cw', function () { c.setState({ menu: null }); window.__relayCatalogUI.refresh(c); })].concat(active ? [act('Edit details', 'pencil', function () { editPlaylist(c, active.id); })] : [],
@@ -166,14 +185,15 @@
     var lib = window.RelayIosData.libraryKey(), kind = window.RelayIosData.kindKey(d), on = S().isFavorite(lib, kind, d.sid);
     return { favGlyph: on ? '♥' : '♡', favFg: on ? '#ff375f' : '#fff', toggleFav: function () { S().toggleFavorite(lib, kind, d.sid); } };
   }
-  function playerButtons(c, v) {
-    var p = c.state.player, ch = p && p.live && window.__relayLive.channels[p.ch]; if (!ch) return {};
-    var lib = window.RelayIosData.libraryKey(), on = S().isFavorite(lib, 'channels', ch.sid);
-    return { pBtns: v.pBtns.concat([{ label: on ? 'Favorited' : 'Favorite', icon: icon('heart'), fg: on ? '#ff375f' : '#fff', run: function () { S().toggleFavorite(lib, 'channels', ch.sid); } }]) };
+  /** Closing drops the page or sheet away before it goes. */
+  function closing(v) {
+    var by = function (selector, name) { return v[name] ? window.__relayIosMotion.leaving(selector, v[name]) : v[name]; };
+    return { closeDetail: by('[data-screen-label="Detail"]', 'closeDetail'), closeSettings: by('[data-screen-label="Settings"]', 'closeSettings'), closeCust: by('[data-screen-label="Customize"]', 'closeCust'), closeAdd: by('[data-screen-label="Add playlist"]', 'closeAdd') };
   }
   /** Called at the end of the design's renderVals (scripts/ios-templates.mjs). */
   function values(c, v) {
     install(c);
+    window.__relayIosMotion.watch(c);
     var L = window.__relayLive, D = window.RelayIosData, active = A() && A().active(), look = active || window.RelayIosAccounts.LOOKS[0];
     // Behind the player nothing changes: its progress ticks must not rebuild the page.
     var isCovered = !!c.state.player;
@@ -185,10 +205,10 @@
       home: Object.assign({}, home, { swipe: home.hasHero ? heroSwipe(home.hero) : function () {} }), lib: L && v.isLib ? D.library(c, v) : { sections: [], cats: [], hasCats: false, isEmpty: false },
       sheet: sheets(c), cust: c.state.cust ? customize(c) : { rows: [] }, add: addPlaylist(c, v), busy: c.state.iosBusy || '', isBusy: !!c.state.iosBusy,
       tabs: v.tabs.map(function (t, i) { return { label: t.label, icon: icon(['house', 'radio-tower', 'tv', 'film'][i]), cls: t.bg === 'transparent' ? 'ix-tab' : 'ix-tab ix-on', select: t.select }; }),
-      sTitle: window.__relayIosSettings.title(c, v.sTitle),
+      sTitle: window.__relayIosSettings.title(c, v.sTitle), play: window.__relayIosPlayer.values(c, v),
     };
-    var status = overlay ? v.sbFg : onHero ? '#fff' : '#000';
-    return Object.assign({}, v, L ? D.lists(c, v) : {}, L ? favorite(c, v) : {}, L ? playerButtons(c, v) : {}, { ios: ios, menuOpen: c.state.menu === 'home', sbFg: status });
+    var status = overlay ? v.sbFg : onHero || window.__relayIosOptions.isDark() ? '#fff' : '#000';
+    return Object.assign({}, v, L ? D.lists(c, v) : {}, L ? favorite(c, v) : {}, closing(v), { ios: ios, menuOpen: c.state.menu === 'home', sbFg: status });
   }
 
   // ---- start ---------------------------------------------------------------------------------------
@@ -197,10 +217,14 @@
     c.__relayIphone = true;
     var play = c.playLive.bind(c), update = function () { c.setState({}); };
     c.playLive = function (i) {
-      var ch = window.__relayLive && window.__relayLive.channels[i];
+      var ch = window.__relayLive && window.__relayLive.channels[i], wait = window.__relayIosPrefs.get('zapDelay'), isZapping = c.state.player && c.state.player.live;
       if (ch) S().addRecent(window.RelayIosData.libraryKey(), ch.sid);
-      return play(i);
+      clearTimeout(zapping);
+      if (!wait || !isZapping) return play(i);
+      var from = c.state.player;
+      zapping = setTimeout(function () { if (c.state.player === from) play(i); }, wait);
     };
+    window.__relayIosOptions.install(c);
     S().onChange(update);
     if (A()) {
       A().onChange(update);

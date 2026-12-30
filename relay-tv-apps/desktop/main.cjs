@@ -13,6 +13,7 @@ const vpn = require('./vpn.cjs');
 const xmltv = require('./xmltv.cjs');
 const pair = require('./pair.cjs');
 const { createAppDvr } = require('./dvr.cjs');
+const { createDisplayRate } = require('./display-rate.cjs');
 
 // Tests point this at a scratch directory so they never touch the user's playlist or settings.
 if (process.env.RELAY_USER_DATA) app.setPath('userData', process.env.RELAY_USER_DATA);
@@ -130,7 +131,8 @@ function createWindow() {
   win.on('swipe', (_event, direction) => { if (direction === 'left') win.webContents.send('relay:back'); });
   // The player's fullscreen button shows the real window state.
   win.on('enter-full-screen', () => win.webContents.send('relay:fullscreen', true));
-  win.on('leave-full-screen', () => win.webContents.send('relay:fullscreen', false));
+  win.on('leave-full-screen', () => { displayRate.release(); win.webContents.send('relay:fullscreen', false); });
+  win.on('closed', () => displayRate.release());
   win.on('app-command', (event, command) => { if (command === 'browser-backward') { event.preventDefault(); win.webContents.send('relay:back'); } });
   win.loadURL(`${APP_ORIGIN}/index.html`);
   return win;
@@ -240,6 +242,21 @@ ipcMain.handle('relay:window', (event, action) => {
   return run(win);
 });
 
+// The screen the window fills; its rate is only ever changed in full screen.
+const displayRate = createDisplayRate();
+ipcMain.handle('relay:display', (event, action, mode) => {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (action === 'reset') return displayRate.release();
+  if (!win || !win.isFullScreen()) return action === 'modes' ? { current: null, modes: [] } : Promise.reject(new Error('Only in full screen.'));
+  const { screen } = require('electron');
+  const display = screen.getDisplayMatching(win.getBounds());
+  const center = { x: Math.round(display.bounds.x + display.bounds.width / 2), y: Math.round(display.bounds.y + display.bounds.height / 2) };
+  const target = { id: display.id, ...(process.platform === 'win32' ? screen.dipToScreenPoint(center) : center) };
+  if (action === 'modes') return displayRate.modes(target);
+  if (action === 'set') return displayRate.hold(target, mode);
+  throw new Error(`relay:display: unknown action ${String(action)}`);
+});
+
 app.whenReady().then(() => {
   // Files the page saves (diagnostic report, encrypted backup) get the system Save dialog; test runs
   // set RELAY_TEST_DOWNLOAD_DIR so the file lands there without a dialog.
@@ -258,6 +275,7 @@ app.whenReady().then(() => {
 
 // Temp files of the VOD cache are removed on quit (synchronously: quitting is never delayed).
 app.on('will-quit', () => provider.shutdownSync());
+app.on('will-quit', () => displayRate.release());
 // A capture still running is recorded as interrupted; its partial file is finalized next launch.
 app.on('will-quit', () => { if (dvr) dvr.close(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

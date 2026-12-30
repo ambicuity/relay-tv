@@ -13,6 +13,8 @@ files:
   - provider.cjs
   - storage.cjs
   - media.cjs
+  - display-rate.cjs
+  - display/*
   - vod-cache.cjs
   - downloads.cjs
   - dvr.cjs

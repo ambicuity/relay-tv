@@ -21,6 +21,7 @@
     "desktop:verify": "node scripts/verify-desktop-bundle.mjs",
     "mobile:sync": "npm --prefix mobile run sync",
     "mobile:build:android": "npm --prefix mobile run build:android",
+    "ios:vlc": "node scripts/fetch-vlckit.mjs",
     "test:live": "playwright test --project=electron-live",
     "provider:check": "node scripts/check-provider.mjs"
   },

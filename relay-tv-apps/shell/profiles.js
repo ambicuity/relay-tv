@@ -71,7 +71,7 @@
       var profiles = v && Array.isArray(v.profiles) ? v.profiles.filter(function (p) { return p && typeof p.id === 'string' && typeof p.name === 'string'; }).slice(0, MAX_PROFILES) : [];
       if (!profiles.length) profiles = [{ id: DEFAULT_ID, name: 'Me', avatar: 0, kids: false, autoplayNext: true, createdAt: 0 }];
       var active = v && profiles.some(function (p) { return p.id === v.active; }) ? v.active : profiles[0].id;
-      return { profiles: profiles, active: active };
+      return { profiles: profiles, active: active, ask: v && typeof v.ask === 'boolean' ? v.ask : null };
     }
     var state = read();
     function write() { storage.setItem(STORE_KEY, JSON.stringify(state)); }
@@ -91,7 +91,9 @@
       get: function (id) { return publicView(find(id)); },
       active: function () { return publicView(find(state.active)); },
       setActive: function (id) { find(id); state.active = id; write(); },
-      askOnLaunch: function () { return state.profiles.length > 1; },
+      /** Until chosen, asking starts with the second profile. */
+      askOnLaunch: function () { return state.ask === null ? state.profiles.length > 1 : state.ask; },
+      setAskOnLaunch: function (on) { state = { profiles: state.profiles, active: state.active, ask: !!on }; write(); },
       canAdd: function () { return state.profiles.length < MAX_PROFILES; },
       add: function (input) {
         if (state.profiles.length >= MAX_PROFILES) throw new Error('You can have up to ' + MAX_PROFILES + ' profiles on this device.');

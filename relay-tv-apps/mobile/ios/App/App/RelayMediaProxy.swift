@@ -156,7 +156,8 @@ final class RelayMediaProxy: NSObject, URLSessionDataDelegate {
               url.scheme == "http" || url.scheme == "https", url.host != nil else { refuse(exchange, "404 Not Found"); return }
         var request = URLRequest(url: url)
         request.httpMethod = String(parts[0])
-        request.setValue("RelayTV/2.0", forHTTPHeaderField: "User-Agent")
+        let agent = target.queryItems?.first(where: { $0.name == "a" })?.value ?? ""
+        request.setValue(Self.isHeaderText(agent) ? agent : "RelayTV/2.0", forHTTPHeaderField: "User-Agent")
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         for line in lines.dropFirst() where line.lowercased().hasPrefix("range:") {
             request.setValue(line.dropFirst(6).trimmingCharacters(in: .whitespaces), forHTTPHeaderField: "Range")
@@ -164,6 +165,11 @@ final class RelayMediaProxy: NSObject, URLSessionDataDelegate {
         exchange.request = request
         watchForClose(exchange)
         fetch(exchange)
+    }
+
+    /// One line of printable ASCII, so a value from the page cannot add headers.
+    static func isHeaderText(_ text: String) -> Bool {
+        return !text.isEmpty && text.utf8.count <= 200 && text.utf8.allSatisfy { $0 >= 0x20 && $0 <= 0x7e }
     }
 
     private func refuse(_ exchange: Exchange, _ status: String) {

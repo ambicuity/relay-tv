@@ -59,3 +59,34 @@ test('Android plays an M3U video file from its own address and keeps broadcast s
   assert.equal(runtime.streamUrl('live', 1), 'http://cdn.example/film.mp4?k=1');
   assert.ok(runtime.streamUrl('live', 2).startsWith(win.__relayLiveProxyBase));
 });
+
+test('the live format chosen on the iPhone replaces the automatic one', async () => {
+  const f = fixture(); f.data[''].user_info.allowed_output_formats = ['ts', 'm3u8'];
+  let format = ''; const win = { Capacitor: { isNativePlatform: () => true }, __relayLiveFormat: () => format };
+  const runtime = createRuntime({ store: f.store, client: f.client, window: win }); await runtime.provider.connect(input);
+  assert.ok(runtime.streamUrl('live', 1).endsWith('.m3u8')); format = 'ts';
+  assert.ok(runtime.streamUrl('live', 1).endsWith('.ts'));
+});
+
+test('a prepared refresh leaves the open playlist alone until it is committed, and never blocks other changes', async () => {
+  const f = fixture(), runtime = createRuntime({ store: f.store, client: f.client }); await runtime.provider.connect(input);
+  const before = await runtime.catalog.get();
+  f.data.get_live_streams = [...f.data.get_live_streams, { ...f.data.get_live_streams[0], stream_id: 77, name: 'New' }];
+  const next = await runtime.provider.prepare();
+  assert.equal(await runtime.catalog.get(), before);
+  assert.ok(await next.commit());
+  const after = await runtime.catalog.get();
+  assert.equal(after.liveStreams.length, before.liveStreams.length + 1); assert.equal(after.libraryId, before.libraryId);
+  const stale = await runtime.provider.prepare(); await runtime.provider.refresh();
+  assert.equal(await stale.commit(), null, 'a playlist changed meanwhile wins');
+});
+
+test('M3U channels keep opening their own address while an update waits', async () => {
+  const f = fixture(), m3u = load('m3u'); let text = '#EXTM3U\n#EXTINF:-1,B\nhttp://cdn.example/b.ts\n';
+  const runtime = createRuntime({ store: f.store, client: f.client, window: { RelayM3u: m3u, fetch: async () => new Response(text) } });
+  await runtime.provider.connect({ type: 'm3u', url: 'http://cdn.example/list.m3u' });
+  text = '#EXTM3U\n#EXTINF:-1,A\nhttp://cdn.example/a.ts\n#EXTINF:-1,B\nhttp://cdn.example/b.ts\n';
+  const next = await runtime.provider.prepare();
+  assert.equal(runtime.streamUrl('live', 1), 'http://cdn.example/b.ts');
+  assert.ok(await next.commit()); assert.equal(runtime.streamUrl('live', 1), 'http://cdn.example/a.ts');
+});

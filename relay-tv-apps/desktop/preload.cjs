@@ -11,6 +11,12 @@ contextBridge.exposeInMainWorld('relayShell', Object.freeze({
     isFullScreen: () => ipcRenderer.invoke('relay:window', 'isFullScreen'),
     onFullScreen: (handler) => { ipcRenderer.on('relay:fullscreen', (_e, on) => handler(!!on)); },
   }),
+  // The screen's refresh rate, in full screen only (shell/frame-rate.js).
+  display: Object.freeze({
+    modes: () => ipcRenderer.invoke('relay:display', 'modes'),
+    set: (mode) => ipcRenderer.invoke('relay:display', 'set', Number(mode && mode.id)),
+    reset: () => ipcRenderer.invoke('relay:display', 'reset'),
+  }),
   // Playlist provider (Xtream Codes) and the imported catalog, handled in the main process.
   provider: Object.freeze({
     connect: (cfg) => ipcRenderer.invoke('relay:provider', 'connect', cfg),

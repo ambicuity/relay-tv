@@ -35,7 +35,7 @@ const near = async (target: Locator, want: { x?: number; y?: number; width?: num
 };
 
 test.setTimeout(45_000);
-test.use({ actionTimeout: 8_000 });
+test.use({ actionTimeout: 8_000, contextOptions: { reducedMotion: 'reduce' } }); // movement has its own tests (web.ios.motion.spec.ts)
 
 test.describe('Relay TV iPhone front end (390×844)', () => {
   let errors: ReturnType<typeof collectErrors>;
@@ -78,7 +78,7 @@ test.describe('Relay TV iPhone front end (390×844)', () => {
     await expect(page.locator('.ix-facts')).toContainText('Sci-Fi & Fantasy, Action & Adventure');
     expect(await titles(page)).toEqual(['Discover', 'TV Guide', 'Trending series', 'Trending movies']);
     await expect(page.locator('.ix-ranked').first()).toHaveAttribute('aria-label', 'Lazarus');
-    await touch(page, page.locator('.ix-hero-bg'), [[-40, 0], [-90, 0], [-140, 0]]);
+    await touch(page, page.locator('.ix-hero-bg').first(), [[-40, 0], [-90, 0], [-140, 0]]);
     await expect(page.locator('.ix-hero-title')).toBeVisible();
     await page.locator('.ix-more').click();
     await expect(screen(page, 'Detail')).toBeVisible();
@@ -119,7 +119,8 @@ test.describe('Relay TV iPhone front end (390×844)', () => {
     await expect(screen(page, 'Category').locator('.ix-guide')).toHaveCount(6);
     await page.getByRole('button', { name: 'Back', exact: true }).click();
     await page.locator('.ix-all').click();
-    await expect(screen(page, 'TV Guide').locator('.ix-guide').first()).toBeVisible();
+    await expect(screen(page, 'TV Guide').locator('.ix-guide').first()).toBeInViewport();
+    await expect(screen(page, 'Library')).toHaveCount(0);
     await tab(page, 'Home');
     expect(await titles(page)).toContain('Favorite channels');
     await open(page);

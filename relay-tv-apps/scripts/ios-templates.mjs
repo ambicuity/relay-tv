@@ -18,7 +18,7 @@ const card = (withBadge) => `<div role="button" onClick="{{ m.open }}" onTouchSt
 const section = (withBadge) => `<div class="ix-section"><div class="ix-shead"><div class="ix-stitle">{{ s.title }}</div>${when('s.hasAll', button('s.viewAll', 'ix-all', 'View All'))}</div>${when('s.isCards', `<div class="ix-row ix-cards">${each('s.items', 'm', card(withBadge))}</div>`)}${when('s.isPosters', `<div class="ix-row">${each('s.items', 'm', poster)}</div>`)}${when('s.isRanked', `<div class="ix-row ix-ranks">${each('s.items', 'm', ranked)}</div>`)}${when('s.isGuide', `<div class="ix-guides">${each('s.items', 'r', guideRow)}</div>`)}</div>`;
 
 const HOME = `${when('isHome', `<div data-screen-label="Home" class="ix-home">
-  ${when('ios.home.hasHero', `<div class="ix-hero" onTouchStart="{{ ios.home.swipe }}"><div class="ix-hero-bg" style="background:{{ ios.home.hero.bg }};"></div><div class="ix-hero-shade"></div><div class="ix-hero-text"><div class="ix-chip">{{ ios.home.hero.badge }}</div>${when('ios.home.hero.hasLogo', '<div role="img" aria-label="{{ ios.home.hero.title }}" class="ix-hero-logo" style="background:{{ ios.home.hero.logo }};"></div>')}${when('ios.home.hero.noLogo', '<div class="ix-hero-title">{{ ios.home.hero.title }}</div>')}<div class="ix-facts">{{ ios.home.hero.facts }}</div>${button('ios.home.hero.open', 'ix-more', `${icon('info', 'ix-i')}More info`)}<div class="ix-dots">${each('ios.home.hero.dots', 'd', '<div onClick="{{ d.go }}" class="{{ d.cls }}"></div>')}</div></div></div>`)}
+  ${when('ios.home.hasHero', `<div class="ix-hero" onTouchStart="{{ ios.home.swipe }}"><div class="ix-hero-track"><div class="ix-hero-bg" style="background:{{ ios.home.hero.bg }};"></div><div class="ix-hero-bg ix-hero-prev" style="background:{{ ios.home.hero.prevBg }};"></div><div class="ix-hero-bg ix-hero-next" style="background:{{ ios.home.hero.nextBg }};"></div></div><div class="ix-hero-shade"></div><div class="ix-hero-text"><div class="ix-chip">{{ ios.home.hero.badge }}</div>${when('ios.home.hero.hasLogo', '<div role="img" aria-label="{{ ios.home.hero.title }}" class="ix-hero-logo" style="background:{{ ios.home.hero.logo }};"></div>')}${when('ios.home.hero.noLogo', '<div class="ix-hero-title">{{ ios.home.hero.title }}</div>')}<div class="ix-facts">{{ ios.home.hero.facts }}</div>${button('ios.home.hero.open', 'ix-more', `${icon('info', 'ix-i')}More info`)}<div class="ix-dots">${each('ios.home.hero.dots', 'd', '<div onClick="{{ d.go }}" class="{{ d.cls }}"></div>')}</div></div></div>`)}
   ${when('ios.home.noHero', '<div class="ix-top"></div>')}
   ${each('ios.home.sections', 's', section(true))}
   ${button('openCustomize', 'ix-customize', `${mask('./shell/ios-icons/grid.svg', 'ix-i')}Customize`)}
@@ -31,7 +31,7 @@ const HEADER = `<div class="ix-edge" style="opacity:{{ ios.edge }};"></div>
 <div class="{{ ios.header }}" style="opacity:{{ chromeOp }};"><div class="ix-bar">${when('isPushed', button('backCat', 'ix-glass ix-round', icon('arrow-left', 'ix-i'), 'Back'))}<div role="button" onClick="{{ titleMenu }}" class="ix-glass ix-title">${when('showAvatar', '<div class="ix-look" style="background:{{ ios.lookColor }};"><div class="ix-i" style="-webkit-mask-image:url({{ ios.lookIcon }});mask-image:url({{ ios.lookIcon }});"></div></div>')}<span>{{ title }}</span>${when('notPushed', icon('chevron-down', 'ix-i ix-chev'))}</div><div class="ix-grow"></div><div role="button" aria-label="More" onClick="{{ rightAction }}" class="ix-glass ix-round"><div class="ix-i" style="-webkit-mask-image:url({{ ios.rightIcon }});mask-image:url({{ ios.rightIcon }});"></div></div></div>
 <div class="ix-glass ix-search">${mask('./shell/ios-icons/search.svg', 'ix-i')}<input value="{{ q }}" onChange="{{ onQ }}" placeholder="Search" aria-label="Search" enterkeyhint="search" autocorrect="off">${when('hasQ', button('clearQ', 'ix-clear', icon('circle-x', 'ix-i'), 'Clear search'))}</div></div>
 `;
-const TABS = `<div role="tablist" class="ix-tabs">${each('ios.tabs', 't', '<div role="tab" onClick="{{ t.select }}" class="{{ t.cls }}"><div class="ix-i" style="-webkit-mask-image:url({{ t.icon }});mask-image:url({{ t.icon }});"></div><span>{{ t.label }}</span></div>')}</div>
+const TABS = `<div role="tablist" class="ix-tabs">${each('ios.tabs', 't', '<div role="tab" onClick="{{ t.select }}" class="{{ t.cls }}"><div class="ix-i" style="-webkit-mask-image:url({{ t.icon }});mask-image:url({{ t.icon }});"></div><span>{{ t.label }}</span></div>')}<div class="ix-lens" aria-hidden="true"><div class="ix-lens-in">${each('ios.tabs', 't', '<div class="ix-tab"><div class="ix-i" style="-webkit-mask-image:url({{ t.icon }});mask-image:url({{ t.icon }});"></div><span>{{ t.label }}</span></div>')}</div></div></div>
 ${when('ios.isBusy', '<div role="status" class="ix-busy"><div class="ix-busy-card"><div class="ix-spin"></div>{{ ios.busy }}</div></div>')}
 `;
 
@@ -54,6 +54,24 @@ ${when('addStep3', `<div class="ix-gtitle">{{ addSub }}</div><div class="ix-grou
 ${button('ios.add.next', '{{ ios.add.cls }}', '{{ ios.add.label }}')}`))}
 `;
 
+// ---- the video screen (shell/ios-player.js, shell/ios-watch.js, shell/ios-player.css) ----
+const P = 'ios.play.';
+const live = (name) => `<div class="ix-i" style="-webkit-mask-image:url({{ ${name} }});mask-image:url({{ ${name} }});"></div>`;
+const jumpButton = (run, name, label) => button(`${P}${run}`, 'ixp-jump', `${icon(name, 'ix-i')}<span>{{ ${P}step }}</span>`, label);
+const PLAYER_HEAD = `<div class="ixp-head">${button(`${P}close`, 'ixp-pb ixp-solo', icon('arrow-left', 'ix-i'), 'Back')}<div class="ix-grow"></div><div class="ixp-pill">${when(`${P}canSave`, button(`${P}save`, 'ixp-pb', icon('download', 'ix-i'), 'Download'))}${when(`${P}canCast`, button(`${P}cast`, 'ixp-pb', icon('airplay', 'ix-i'), 'AirPlay'))}${when(`${P}canFavorite`, button(`${P}favorite`, `{{ ${P}favCls }}`, icon('heart', 'ix-i'), `{{ ${P}favLabel }}`))}</div></div>`;
+const STREAM_ERROR = `${when('streamErr', `<div class="ixp-err" role="alert">${icon('triangle-alert', 'ix-i')}<b>Can’t play this stream</b><p>{{ streamErrMsg }}</p><div>${button('streamRetry', 'ixp-try', 'Try again')}${when('streamHasNext', button('streamNext', 'ixp-try ixp-quiet', 'Next channel'))}</div></div>`)}`;
+// The first child must stay a plain "video stream" label: shell/player.js finds the picture's place by it.
+const STAGE = `<div data-screen-label="{{ ${P}stage }}" class="ixp-stage" onClick="{{ ${P}tap }}"><div class="ixp-label">video stream</div>${STREAM_ERROR}<div class="ixp-shade"></div><div class="{{ ${P}captionCls }}"></div><div class="ixp-hint" aria-hidden="true"></div>
+<div class="ixp-ctl">${when(`${P}isFull`, `<div class="ixp-top">${button(`${P}upright`, 'ixp-pb ixp-solo', icon('arrow-left', 'ix-i'), 'Back')}<div class="ixp-name"><b>{{ ${P}title }}</b><span>{{ ${P}sub }}</span></div>${button(`${P}lock`, 'ixp-pb ixp-solo', icon('lock', 'ix-i'), 'Lock controls')}</div>`)}${button(`${P}more`, 'ixp-pb ixp-solo ixp-more', icon('ellipsis', 'ix-i'), 'Player settings')}
+<div class="ixp-mid">${when(`${P}isTitle`, jumpButton('back10', 'rotate-ccw', 'Back {{ ios.play.step }} seconds'))}${button(`${P}toggle`, 'ixp-play', live(`${P}playIcon`), `{{ ${P}playLabel }}`)}${when(`${P}isTitle`, jumpButton('forward10', 'rotate-cw', 'Forward {{ ios.play.step }} seconds'))}</div>
+<div class="ixp-pill ixp-bl">${button(`${P}captions`, 'ixp-pb', icon('captions', 'ix-i'), 'Subtitles')}${button(`${P}audio`, 'ixp-pb', icon('audio-lines', 'ix-i'), 'Audio')}</div><div class="ixp-pill ixp-br">${when(`${P}canPip`, button(`${P}pip`, 'ixp-pb', icon('picture-in-picture-2', 'ix-i'), 'Picture in Picture'))}${button(`${P}size`, 'ixp-pb', live(`${P}sizeIcon`), `{{ ${P}sizeLabel }}`)}</div></div>
+${when(`${P}isTitle`, '<div class="ixp-time" dir="ltr"><div class="ixp-bar" role="slider" aria-label="Position" aria-valuemin="0" aria-valuemax="100"><div class="ixp-rail"><div class="ixp-ahead"></div><div class="ixp-fill"></div></div><div class="ixp-thumb"><div class="ixp-knob"><div class="ixp-bubble"></div></div></div></div><div class="ixp-now"></div><div class="ixp-left"></div></div>')}${when(`${P}isLive`, '<div class="ixp-live">LIVE</div>')}${when(`${P}hasNext`, button(`${P}playNext`, 'ixp-next', `${icon('skip-forward', 'ix-i')}Next episode`))}</div>`;
+const relatedCard = `<div role="button" onClick="{{ m.open }}" onTouchStart="{{ m.hold }}" class="{{ m.cls }}"><div class="ix-art" style="background:{{ m.bg }};">${when('m.noArt', icon('tv', 'ix-i ix-blank'))}${when('m.hasRating', '<div class="ix-rating">{{ m.rating }}</div>')}${when('m.isPlaying', `<div class="ixp-here">${icon('play', 'ix-i')}</div>`)}</div><div class="ix-cap"><div class="ix-t2">{{ m.title }}</div><div class="ix-sub">{{ m.sub }}</div></div></div>`;
+const BELOW = `<div class="ixp-about"><h1>{{ ${P}title }}</h1>${when(`${P}hasSub`, `<p>{{ ${P}sub }}</p>`)}<div class="ixp-tags">${when(`${P}hasAccount`, `<div class="ix-look" style="background:{{ ${P}accountColor }};">${live(`${P}accountIcon`)}</div><span>{{ ${P}account }}</span>`)}${when(`${P}hasTag`, `<span class="ixp-tag">{{ ${P}tag }}</span>`)}</div></div>
+<div class="ixp-body" data-ios-scroll="1">${when(`${P}hasEpisodes`, `<h2>Episodes</h2><div class="ixp-eps">${each(`${P}episodes`, 'e', button('e.open', '{{ e.cls }}', '<div class="ixp-still" style="background:{{ e.bg }};"></div><div class="ixp-etext"><b>{{ e.title }}</b><span>{{ e.dur }}</span></div>'))}</div>`)}${when(`${P}isWaiting`, '<div class="ixp-wait"><div class="ix-spin"></div>Loading episodes…</div>')}${when(`${P}hasChannels`, `<h2>Channels</h2><div class="ix-guides">${each(`${P}channels`, 'r', guideRow)}</div>`)}${when(`${P}hasRelated`, `<h2>Related</h2><div class="ix-grid">${each(`${P}related`, 'm', relatedCard)}</div>`)}</div>`;
+const PLAYER = `${when('playerOpen', `<div data-screen-label="Player" class="{{ ${P}cls }}">${PLAYER_HEAD}<div class="ixp-space"></div>${BELOW}${STAGE}</div>`)}
+`;
+
 /** [start marker, end marker, replacement]: everything from start up to (not including) end is replaced. */
 export const REGIONS = Object.freeze([
   ['<!-- HOME -->', '<!-- LIVE / SERIES / MOVIES library -->', HOME],
@@ -61,6 +79,7 @@ export const REGIONS = Object.freeze([
   ['<!-- Header (Liquid Glass) -->', '<!-- Tab bar -->', HEADER],
   ['<!-- Tab bar -->', '<!-- Popover menus -->', TABS],
   ['<!-- Popover menus -->', '<sc-if value="{{ menuOpen }}"', PLAYLIST_SHEETS],
+  ['<!-- Player -->', '<!-- Settings sheet -->', PLAYER],
   ['<!-- Settings sheet -->', '<sc-if value="{{ srcOpen }}">', SETTINGS + CUSTOMIZE + ADD],
 ]);
 
@@ -79,6 +98,23 @@ function once(html, from, to) {
   if (html.split(from).length !== 2) throw new Error(`iOS templates: expected ${JSON.stringify(from)} exactly once`);
   return html.replace(from, () => to);
 }
+// ---- light and dark: the design's fixed colours become the variables of shell/ios-ui.css ----
+const THEMED = [
+  [/background:#fff(?![0-9a-f])/g, 'background:var(--ix-card)'], [/background:#f2f2f7/g, 'background:var(--ix-bg)'], [/background:#(?:ececf0|ececf1|f1f1f4|e5e5ea)/g, 'background:var(--ix-press)'],
+  [/([;"])color:#(?:1c1c1e|000)(?![0-9a-f])/g, '$1color:var(--ix-text)'], [/([;"])color:#(?:6e6e73|3a3a3c)/g, '$1color:var(--ix-soft)'],
+  [/rgba\((?:248,248,250|242,242,247),/g, 'rgba(var(--ix-glass),'], [/border:\.5px solid rgba\(255,255,255,\.9\)/g, 'border:.5px solid rgba(255,255,255,var(--ix-rim))'], [/inset 0 1px 0 (?:#fff|rgba\(255,255,255,\.9\))/g, 'inset 0 1px 0 rgba(255,255,255,var(--ix-rim))'],
+  [/([;"])color:#007aff/g, '$1color:var(--ix-link)'],
+  [/(solid|background:) ?rgba\(0,0,0,\.(06|12|15)\)/g, '$1 rgba(var(--ix-line),.$2)'],
+];
+const themed = (html) => THEMED.reduce((out, [from, to]) => out.replace(from, to), html);
+/** The title page and the video screen are dark in both themes. */
+function applyTheme(html) {
+  const start = html.indexOf('data-screen-label="iPhone"'), detail = html.indexOf('<!-- Detail -->'), after = html.indexOf('<sc-if value="{{ srcOpen }}">'), end = html.indexOf('</x-dc>');
+  if (!(start > 0 && detail > start && after > detail && end > after)) throw new Error('iOS templates: could not find the screens to theme');
+  const script = html.slice(end).split(".5px solid #e5e5ea").join('.5px solid var(--ix-rule)').split("? '#1c1c1e' : '#fff', fg: s.").join("? 'var(--ix-chip)' : 'var(--ix-card)', fg: s.").split("iconBg: '#1c1c1e'").join("iconBg: 'var(--ix-text)'").split("? '#fff' : '#1c1c1e', select: () => this.setState({").join("? '#fff' : 'var(--ix-text)', select: () => this.setState({").split("bg: cur === l ? '#fff'").join("bg: cur === l ? 'var(--ix-raised)'");
+  const alerts = script.split("destructive ? '#ff3b30' : '#007aff'").join("destructive ? '#ff3b30' : 'var(--ix-link)'");
+  return html.slice(0, start) + themed(html.slice(start, detail)) + html.slice(detail, after) + themed(html.slice(after, end)) + alerts;
+}
 export function applyIosTemplates(source) {
   let html = source;
   for (const [start, end, replacement] of REGIONS) html = cut(html, start, end, replacement);
@@ -94,5 +130,8 @@ export function applyIosTemplates(source) {
   html = once(html, '<div style="height:120px;"></div>', '<div class="ix-end"></div>');
   html = once(html, "(s.screen === 'guide' || __RD && s.tab === 'live' && s.cat === null && !s.screen)", "s.screen === 'guide'");
   html = once(html, 'return window.__relayCatalogUI.mobile(this, {', 'return window.__relayIosUI.values(this, window.__relayCatalogUI.mobile(this, {');
+  // A pushed screen (TV Guide, Downloads) replaces the tab's page instead of following it.
+  html = once(html, "includes(s.tab) && s.cat === null && !s.q;", "includes(s.tab) && s.cat === null && !s.q && !s.screen;");
+  html = applyTheme(html);
   return once(html, '      toast: s.toast,\n    });\n  }\n}', '      toast: s.toast,\n    }));\n  }\n}');
 }

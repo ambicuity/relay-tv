@@ -52,8 +52,8 @@ test.describe('Relay TV desktop — Electron app', () => {
     await expect.poll(async () => (await winState()).full, { timeout: 15_000 }).toBe(true);
     await page.keyboard.press('Control+Meta+f');
     await expect.poll(async () => (await winState()).full, { timeout: 15_000 }).toBe(false);
-    await page.keyboard.press('Meta+m');
-    await expect.poll(async () => (await winState()).minimized).toBe(true);
+    // macOS ignores minimising while the full-screen animation still runs (any app's window).
+    await expect(async () => { await page.keyboard.press('Meta+m'); await expect.poll(async () => (await winState()).minimized, { timeout: 1500 }).toBe(true); }).toPass({ timeout: 10_000 });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].restore());
     // ⌘W closes the design's Settings window first, then the app window.
     await page.keyboard.press('Meta+,');

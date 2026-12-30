@@ -257,7 +257,8 @@ const MOBILE_DATA_HOOKS = [
   ["push(screen) { this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }", "push(screen) { if (__RD && screen === 'guide') return this.setTab('live'); this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }"],
 ];
 
-const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-data.js', 'ios-settings.js', 'ios-ui.js'];
+const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-settings.js', 'ios-ui.js'];
+const IOS_STYLES = ['ios-ui.css', 'ios-player.css'];
 const TARGETS = [
   {
     name: 'desktop',
@@ -328,7 +329,11 @@ const TARGETS = [
       '<script src="./shell/subsource.js"></script>',
       '<script src="./shell/player-cast.js"></script>',
       '<script src="./vendor/mpegts.js"></script>',
+      '<script src="./shell/native-cues.js"></script>',
+      '<script src="./shell/native-video.js"></script>',
       '<script src="./shell/player.js"></script>',
+      '<script src="./shell/frame-rate.js"></script>',
+      '<script src="./shell/video-settings.js"></script>',
       '<script src="./shell/sleep-timer.js"></script>',
       '<script src="./shell/player-ui.js"></script>',
       '<script src="./shell/channel-overrides.js"></script>',
@@ -340,7 +345,7 @@ const TARGETS = [
       '<script src="./shell/playlist-switch.js"></script>',
       '<script src="./shell/dvr-ui.js"></script>',
     ],
-    shell: ['error-reports.js', 'channel-overrides.js', 'guide-actions.js', 'home-recs.js', 'new-episodes.js', 'backup.js', 'settings-extras.js', 'playlist-switch.js', 'dvr-ui.js', 'channel-number.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'desktop-shell.css', 'desktop-shell.js', 'theme.css', 'theme.js', 'desktop-features.js', 'design-menus.js', 'downloads.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'storage.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
+    shell: ['error-reports.js', 'channel-overrides.js', 'guide-actions.js', 'home-recs.js', 'new-episodes.js', 'backup.js', 'settings-extras.js', 'playlist-switch.js', 'dvr-ui.js', 'channel-number.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'desktop-shell.css', 'desktop-shell.js', 'theme.css', 'theme.js', 'desktop-features.js', 'design-menus.js', 'downloads.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'storage.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'native-cues.js', 'native-video.js', 'frame-rate.js', 'video-settings.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
     bootGate: true,
     dataHooks: DESKTOP_DATA_HOOKS,
     stageTo: path.join(ROOT, 'desktop', 'www'),
@@ -418,14 +423,18 @@ const TARGETS = [
       '<script src="./shell/subsource.js"></script>',
       '<script src="./shell/player-cast.js"></script>',
       '<script src="./vendor/mpegts.js"></script>',
+      '<script src="./shell/native-cues.js"></script>',
+      '<script src="./shell/native-video.js"></script>',
       '<script src="./shell/player.js"></script>',
+      '<script src="./shell/frame-rate.js"></script>',
+      '<script src="./shell/video-settings.js"></script>',
       '<script src="./shell/sleep-timer.js"></script>',
       '<script src="./shell/player-ui.js"></script>',
       '<script src="./shell/native-media.js"></script>',
       '<script src="./shell/channel-overrides.js"></script>',
       '<script src="./shell/new-episodes.js"></script>',
     ],
-    shell: ['remote.css', 'remote.js', 'remote-ui.js', 'network-policy.js', 'download-quota.js', 'native-media.js', 'error-reports.js', 'channel-overrides.js', 'new-episodes.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'mobile-shell.css', 'mobile-shell.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'media-proxy.js', 'mobile-settings.js', 'mobile-features.js', 'mobile-downloads.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
+    shell: ['remote.css', 'remote.js', 'remote-ui.js', 'network-policy.js', 'download-quota.js', 'native-media.js', 'error-reports.js', 'channel-overrides.js', 'new-episodes.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'mobile-shell.css', 'mobile-shell.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'media-proxy.js', 'mobile-settings.js', 'mobile-features.js', 'mobile-downloads.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'native-cues.js', 'native-video.js', 'frame-rate.js', 'video-settings.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
     bootGate: true,
     capacitor: true,
     dataHooks: MOBILE_DATA_HOOKS,
@@ -439,8 +448,8 @@ const TARGETS = [
   TARGETS.push({
     ...phone,
     name: 'ios',
-    head: phone.head.concat(['<link rel="stylesheet" href="./shell/ios-ui.css">'], IOS_SCRIPTS.map((f) => `<script src="./shell/${f}"></script>`)),
-    shell: phone.shell.concat(IOS_SCRIPTS.filter((f) => !phone.shell.includes(f)), ['ios-ui.css']),
+    head: phone.head.concat(IOS_STYLES.map((f) => `<link rel="stylesheet" href="./shell/${f}">`), IOS_SCRIPTS.map((f) => `<script src="./shell/${f}"></script>`)),
+    shell: phone.shell.concat(IOS_SCRIPTS.filter((f) => !phone.shell.includes(f)), IOS_STYLES),
     transform: applyIosTemplates,
     stageTo: null,
   });
@@ -593,6 +602,8 @@ async function buildTarget(target, supportJs, manifest) {
   // Provider logos for Settings ▸ VPN (shell/vpn-catalog.js), only for apps that ship the VPN screens.
   if (target.shell.includes('vpn-catalog.js')) await cp(path.join(ROOT, 'shell', 'vpn-logos'), path.join(outDir, 'shell', 'vpn-logos'), { recursive: true });
   // The TV setup page (native RelayPair serves it to phones and computers on the local network).
+  // The LGPL asks for its text to travel with the library (scripts/fetch-vlckit.mjs).
+  if (target.name === 'ios') { await mkdir(path.join(outDir, 'licenses'), { recursive: true }); await copyFile(path.join(ROOT, 'mobile', 'ios', 'VLC', 'COPYING.txt'), path.join(outDir, 'licenses', 'VLCKit-LGPL-2.1.txt')); }
   if (target.name === 'ios') await lightenIcons(path.join(outDir, 'vendor', 'lucide', 'icons'));
   if (target.name === 'ios') await cp(path.join(ROOT, 'shell', 'ios-icons'), path.join(outDir, 'shell', 'ios-icons'), { recursive: true });
   if (target.name === 'mobile') await copyFile(path.join(ROOT, 'shell', 'pair.html'), path.join(outDir, 'pair.html'));

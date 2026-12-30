@@ -315,7 +315,8 @@ function streamOptions(request) {
   const audio = url.searchParams.has('audio') ? Number(url.searchParams.get('audio')) : undefined;
   const start = Number(url.searchParams.get('t')) || 0;
   const deinterlace = url.searchParams.get('deint') === '1';
-  return { audio: Number.isInteger(audio) && audio >= 0 ? audio : undefined, start: start > 0 ? start : 0, deinterlace };
+  const engine = url.searchParams.get('engine'); // the viewer's choice (shell/video-settings.js)
+  return { audio: Number.isInteger(audio) && audio >= 0 ? audio : undefined, start: start > 0 ? start : 0, deinterlace, convert: engine === 'convert', direct: engine === 'direct' };
 }
 const PROBE_WAIT_MS = 250;
 /** The promise's value if it settles within ms, else null (a rejection also gives null). */
@@ -329,8 +330,8 @@ async function engineResponse(request, kind, upstream, options, creds, offline) 
     // Live TS plays natively through mpegts.js; probing would spend the account's only connection.
     // The player asks for ?audio=N after a native failure (or a track choice): remux blindly to AAC.
     // ?deint=1 (the user's deinterlace switch) needs decoded frames: transcode.
-    if (options.audio === undefined && !options.deinterlace) return null;
-    decision = options.deinterlace ? { mode: 'transcode', audio: options.audio || 0, reason: 'deinterlace', deinterlace: true } : { mode: 'remux', audio: options.audio, reason: 'requested' };
+    if (options.audio === undefined && !options.deinterlace && !options.convert) return null;
+    decision = options.deinterlace ? { mode: 'transcode', audio: options.audio || 0, reason: 'deinterlace', deinterlace: true } : { mode: options.convert ? 'transcode' : 'remux', audio: options.audio || 0, reason: 'requested' };
   } else {
     // VOD plays straight through (its first megabytes are probed on the way, see teeProbe); ffmpeg
     // is used only when the player asks for a track/offset/deinterlacing or the probe found unsupported media.
@@ -339,11 +340,11 @@ async function engineResponse(request, kind, upstream, options, creds, offline) 
     // the player restarts through the remux path at the same position.
     const known = media.cachedProbe(upstream);
     const info = known ? await settledWithin(known, PROBE_WAIT_MS) : null;
-    if (options.audio === undefined && !options.start && !options.deinterlace) {
-      if (!info) return null;
+    if (options.audio === undefined && !options.start && !options.deinterlace && !options.convert) {
+      if (!info || options.direct) return null;
       decision = media.plan(info, {});
-    } else if (info) decision = media.plan(info, { audio: options.audio, deinterlace: options.deinterlace });
-    else decision = options.deinterlace ? { mode: 'transcode', audio: options.audio || 0, reason: 'deinterlace', deinterlace: true } : { mode: 'remux', audio: options.audio || 0, reason: 'requested' };
+    } else if (info) decision = media.plan(info, { audio: options.audio, deinterlace: options.deinterlace, convert: options.convert });
+    else decision = options.deinterlace ? { mode: 'transcode', audio: options.audio || 0, reason: 'deinterlace', deinterlace: true } : { mode: options.convert ? 'transcode' : 'remux', audio: options.audio || 0, reason: 'requested' };
   }
   if (decision.mode === 'direct' && !options.start) return null;
   if (decision.mode === 'direct') decision = { ...decision, mode: 'remux', reason: 'start-offset' }; // an offset needs ffmpeg

@@ -50,7 +50,7 @@
       const id = 'dl-' + Date.now().toString(36) + Math.random().toString(36).slice(2);
       const stop = () => { fileHttp.cancel({ id }).catch(() => {}); };
       if (signal) signal.addEventListener('abort', stop, { once: true });
-      const r = await fileHttp.download({ id, url, headers: { 'User-Agent': 'RelayTV/2.0' }, connectTimeout: Math.min(30000, timeoutMs), readTimeout: timeoutMs });
+      const r = await fileHttp.download({ id, url, headers: { 'User-Agent': (win.__relayUserAgent && win.__relayUserAgent()) || 'RelayTV/2.0' }, connectTimeout: Math.min(30000, timeoutMs), readTimeout: timeoutMs });
       try {
         const res = await win.fetch(cap.convertFileSrc(r.path));
         let data = null;
@@ -83,7 +83,7 @@
     async function fetchText(url, signal) {
       const http = native && plugin('CapacitorHttp');
       if (http) {
-        const r = await http.request({ method: 'GET', url, responseType: 'text', headers: { 'User-Agent': 'RelayTV/2.0' } });
+        const r = await http.request({ method: 'GET', url, responseType: 'text', headers: { 'User-Agent': (win.__relayUserAgent && win.__relayUserAgent()) || 'RelayTV/2.0' } });
         if (r.status < 200 || r.status >= 300) throw new Error('The playlist server answered ' + r.status + '.');
         return typeof r.data === 'string' ? r.data : String(r.data || '');
       }
@@ -193,6 +193,22 @@
         if (operation === op) operation = null;
       }
     }
+    /** Downloads the connected playlist again without touching the open one. `commit()` puts it in place,
+        or answers null when the playlist was changed, removed or refreshed meanwhile. */
+    async function prepare() {
+      await ready;
+      if (!account) throw new Error('No playlist is connected.');
+      const from = account, startedAt = generation, plain = isM3u(from.credentials);
+      if (plain && !from.credentials.source) return null; // a file: nothing to download
+      const { signal } = new AbortController();
+      const loaded = plain ? await loadM3u({ type: 'm3u', url: from.credentials.source, name: from.catalog.playlist.name }, signal)
+        : { credentials: from.credentials, catalog: await client.importCatalog(from.credentials, from.catalog.playlist.name, signal) };
+      const isCurrent = () => account === from && generation === startedAt && !operation && !forgetting;
+      return { commit: async () => (isCurrent() ? connect({ ...loginOf(loaded.credentials), name: loaded.catalog.playlist.name, libraryId: from.catalog.libraryId, catalog: loaded.catalog }) : null) };
+    }
+    function loginOf(credentials) {
+      return isM3u(credentials) ? { type: 'm3u', url: credentials.source } : { ...credentials };
+    }
     async function refresh() {
       await ready;
       if (!account) throw new Error('No playlist is connected.');
@@ -289,6 +305,7 @@
       provider: Object.freeze({
         connect,
         refresh,
+        prepare,
         cancel: () => {
           if (operation && !operation.committing) operation.controller.abort();
         },
@@ -354,7 +371,8 @@
             const video = win.document.createElement('video');
             nativeHls = !!video.canPlayType('application/vnd.apple.mpegurl');
           }
-          ext = supportsHls && nativeHls ? 'm3u8' : 'ts';
+          const wanted = nativeHls && win.__relayLiveFormat ? win.__relayLiveFormat() : ''; // the iPhone's live format setting
+          ext = wanted || (supportsHls && nativeHls ? 'm3u8' : 'ts');
         }
         return clientLib.streamUrl(account && account.credentials, kind, id, ext);
       }

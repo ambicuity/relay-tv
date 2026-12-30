@@ -6,9 +6,8 @@
 	<string>Relay TV uses the camera to scan the setup code shown on your TV.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Relay TV connects to your TV and to media servers on your Wi-Fi network to send your playlist, control playback and stream.</string>
-	<!-- Only HTTPS and Apple's own encryption (CryptoKit, WebCrypto, Keychain) are used. -->
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
+	<!-- No ITSAppUsesNonExemptEncryption: VLC brings its own encryption library (libgcrypt), so the owner answers
+	     App Store Connect's encryption question for each build. -->
 	<!-- Picture in Picture and AirPlay need the audio mode to keep a video playing. -->
 	<key>UIBackgroundModes</key>
 	<array>

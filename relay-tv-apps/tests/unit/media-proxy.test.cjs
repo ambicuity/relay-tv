@@ -15,7 +15,7 @@ async function load({ platform = 'ios', base = async () => ({ base: BASE }) } = 
   const window = { Capacitor: { isNativePlatform: () => true, isPluginAvailable: () => true, getPlatform: () => platform, registerPlugin: () => plugin } };
   vm.runInNewContext(SOURCE, { window, URL, console: { warn() {} } });
   await new Promise(setImmediate);
-  return { proxy: window.__relayMediaProxy, calls, listeners };
+  return { proxy: window.__relayMediaProxy, calls, listeners, window };
 }
 
 test('live MPEG-TS always goes through the relay; Android never does', async () => {
@@ -51,4 +51,16 @@ test('without a relay everything stays direct; returning to the app restarts the
   const up = await load();
   up.listeners.appStateChange({ isActive: true });
   assert.deepEqual(up.calls, [false, true]);
+});
+
+test('a user agent of the viewer goes through the relay, for live TV and for movies', async () => {
+  const { proxy, window } = await load(); let agent = '';
+  window.__relayUserAgent = () => agent;
+  assert.equal(proxy.first(MOVIE), MOVIE);
+  agent = 'Box/1 (x)';
+  assert.equal(proxy.live('http://tv.example/1.ts'), BASE + 'live.ts?u=' + encodeURIComponent('http://tv.example/1.ts') + '&a=' + encodeURIComponent(agent));
+  assert.ok(proxy.first(MOVIE).startsWith(BASE + 'vod.mp4?u='));
+  assert.equal(proxy.first(MOVIE.replace('.mp4', '.mkv')), MOVIE.replace('.mp4', '.mkv'));
+  proxy.worked(MOVIE); agent = '';
+  assert.equal(proxy.first(MOVIE), MOVIE, 'AirPlay is back without it');
 });

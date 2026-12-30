@@ -16,8 +16,9 @@ test('Info.plist explains the camera and local network prompts', () => {
   assert.ok(valueAfter(plist, 'NSLocalNetworkUsageDescription', '<string>([^<]{20,})</string>'));
 });
 
-test('Info.plist declares export compliance, a 64-bit device and picture-in-picture audio', () => {
-  assert.equal(valueAfter(plist, 'ITSAppUsesNonExemptEncryption', '<(true|false)/>'), 'false');
+test('Info.plist leaves export compliance to the owner and declares a 64-bit device and picture-in-picture audio', () => {
+  // VLC brings its own encryption library: the owner answers for each build, the file must not.
+  assert.ok(!plist.includes('<key>ITSAppUsesNonExemptEncryption</key>'));
   assert.match(plist, /<key>UIRequiredDeviceCapabilities<\/key>\s*<array>\s*<string>arm64<\/string>\s*<\/array>/);
   assert.match(plist, /<key>UIBackgroundModes<\/key>\s*<array>\s*<string>audio<\/string>\s*<\/array>/);
 });

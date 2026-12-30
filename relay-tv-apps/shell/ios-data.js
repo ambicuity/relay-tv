@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var F = window.RelayIosFormat;
-  var HERO_COUNT = 8, ROW_ITEMS = 12, CATEGORY_ROWS = 6, TREND_ITEMS = 9, GUIDE_ROWS = 6, DISCOVER_POOL = 60;
+  var HERO_COUNT = 8, ROW_ITEMS = 12, CATEGORY_ROWS = 6, TREND_ITEMS = 9, GUIDE_ROWS = 6, DISCOVER_POOL = 60, MAX_VERSIONS = 12;
   var memo = Object.create(null); // expensive library passes, by key
 
   function live() { return window.__relayLive; }
@@ -13,29 +13,49 @@
   function once(key, stamp, make) { var m = memo[key]; if (!m || m.stamp !== stamp) m = memo[key] = { stamp: stamp, value: make() }; return m.value; }
   function byId(list, key) { return once('ids:' + key, libraryKey(), function () { var map = Object.create(null); list.forEach(function (x) { map[x.sid] = x; }); return map; }); }
   function hiddenIn(kind) { return store().hidden(libraryKey(), kind === 'live' ? 'live' : kind === 'series' ? 'series' : 'movies'); }
-  function stampOf(kind) { return libraryKey() + ':' + hiddenIn(kind).join('|'); }
+  function stampOf(kind) { return libraryKey() + ':' + isGrouping() + ':' + hiddenIn(kind).join('|'); }
   function visible(list, kind, categoryOf) {
     var hidden = hiddenIn(kind); if (!hidden.length) return list;
     var set = new Set(hidden); return list.filter(function (x) { return !set.has(categoryOf(x)); });
   }
   function allTitles(kind) { var L = live(); return kind === 'series' ? L.series : L.movies; }
   /** The titles of categories that are not hidden (Settings, Manage content). */
-  function titles(kind) { return once('titles:' + kind, stampOf(kind), function () { return visible(allTitles(kind), kind, function (x) { return x.category || x.genre; }); }); }
+  function titles(kind) {
+    return once('titles:' + kind, stampOf(kind), function () {
+      var list = visible(allTitles(kind), kind, function (x) { return x.category || x.genre; }); if (!isGrouping()) return list;
+      var map = versionsMap(kind); return list.filter(function (x) { return map[F.titleKey(x.title)][0] === x; });
+    });
+  }
+  function option(key) { var O = window.__relayIosPrefs; return !!O && O.get(key); }
+  function isGrouping() { return option('groupSimilar'); }
+  /** What a title is called on screen (Settings, User interface, Clean up names). */
+  function nameOf(item) { return option('cleanNames') ? F.cleanTitle(item.title) : item.title; }
+  /** Versions of the same title (languages, qualities), by key; the first with artwork leads. */
+  function versionsMap(kind) {
+    return once('versions:' + kind, stampOf(kind), function () {
+      var map = Object.create(null);
+      visible(allTitles(kind), kind, function (x) { return x.category || x.genre; }).forEach(function (x) { var k = F.titleKey(x.title), list = map[k]; if (!list) map[k] = [x]; else if (x.art && !list[0].art) list.unshift(x); else list.push(x); });
+      return map;
+    });
+  }
+  function versions(item) { return isGrouping() ? versionsMap(kindKey(item) === 'series' ? 'series' : 'movie')[F.titleKey(item.title)] || [] : []; }
+  /** One row of the list per title when similar items are grouped. */
+  function grouped(list) { if (!isGrouping()) return list; var seen = Object.create(null); return list.filter(function (x) { var k = F.titleKey(x.title); if (seen[k]) return false; seen[k] = true; return true; }); }
   function channels() { return once('channels', stampOf('live') + ':' + live().channels.length, function () { return visible(live().channels, 'live', function (ch) { return live().liveCats[ch.ci]; }); }); }
   function titleById(kind, sid) { return byId(allTitles(kind), kind)[sid]; }
 
   // ---- cards ---------------------------------------------------------------------------------------
   function open(c, item) { return function () { window.__relayCatalogUI.openMobile(c, item); }; }
   function poster(c, item, sub) {
-    return { title: item.title, sub: sub === undefined ? item.category || item.genre || '' : sub, rating: item.rating, hasRating: /\d/.test(String(item.rating || '')),
-      bg: item.art ? item.art + ' center/cover no-repeat,#e4e4ea' : '#fff', noArt: !item.art, open: window.__relayIosUI.tap(open(c, item)), hold: window.__relayIosUI.hold(function () { return titleMenu(c, item); }) };
+    return { title: nameOf(item), sub: sub === undefined ? item.category || item.genre || '' : sub, rating: item.rating, hasRating: /\d/.test(String(item.rating || '')),
+      bg: item.art ? item.art + ' center/cover no-repeat,var(--ix-press)' : 'var(--ix-card)', noArt: !item.art, open: window.__relayIosUI.tap(open(c, item)), hold: window.__relayIosUI.hold(function () { return titleMenu(c, item); }) };
   }
   function titleMenu(c, item) {
     var kind = kindKey(item), lib = libraryKey(), on = store().isFavorite(lib, kind, item.sid);
     return { title: item.title, items: [
       { label: 'Open', run: open(c, item) },
       { label: on ? 'Remove from favorites' : 'Add to favorites', run: function () { store().toggleFavorite(lib, kind, item.sid); } },
-    ] };
+    ].concat(versions(item).length > 1 ? versions(item).slice(0, MAX_VERSIONS).map(function (x) { return { label: x.title, run: open(c, x) }; }) : []) };
   }
   function channelMenu(c, ch) {
     var lib = libraryKey(), on = store().isFavorite(lib, 'channels', ch.sid);
@@ -53,7 +73,7 @@
     var label = F.channelLabel(ch.name), on = nowOn(ch), art = ch.logoArt;
     return Object.assign({}, ch, {
       name: label.name, quality: label.quality, hasQuality: !!label.quality, time: on ? F.clock(on.st) : '', now: on ? on.title : '', hasNow: !!on,
-      fill: on ? ch.pct : '0%', rowBg: on ? 'var(--ix-now)' : '#f8f9fd', tileBg: art ? ch.logoTint || '#fff' : '#f2f3f7', logo: art ? art + ' center/contain no-repeat' : 'none', noLogo: !art,
+      fill: on ? ch.pct : '0%', rowBg: on ? 'var(--ix-now)' : 'var(--ix-row)', tileBg: art ? ch.logoTint || '#fff' : 'var(--ix-logo)', logo: art ? art + ' center/contain no-repeat' : 'none', noLogo: !art,
       open: window.__relayIosUI.tap(function () { c.playLive(ch.i); }), hold: window.__relayIosUI.hold(function () { return channelMenu(c, ch); }),
     });
   }
@@ -73,12 +93,12 @@
   function badge() { var a = window.__relayIosAccounts && window.__relayIosAccounts.active(); return a ? { badgeBg: a.color, badgeIcon: window.__relayIosUI.icon(a.icon) } : { badgeBg: 'transparent', badgeIcon: '' }; }
   function channelCard(c, ch, at) {
     var r = row(c, ch);
-    return Object.assign({ at: at, isLogo: !r.noLogo, isBlank: r.noLogo, blankIcon: window.__relayIosUI.icon('radio-tower'), bg: r.noLogo ? '#fff' : r.tileBg, logo: r.logo, title: r.now || '\u00a0', sub: r.name, hasPct: r.hasNow, pct: r.fill, open: r.open, hold: r.hold }, badge());
+    return Object.assign({ at: at, isLogo: !r.noLogo, isBlank: r.noLogo, blankIcon: window.__relayIosUI.icon('radio-tower'), bg: r.noLogo ? 'var(--ix-card)' : r.tileBg, logo: r.logo, title: r.now || '\u00a0', sub: r.name, hasPct: r.hasNow, pct: r.fill, open: r.open, hold: r.hold }, badge());
   }
   function progressCard(c, entry, card) {
     var bg = card.bg && /url\(/.test(card.bg) ? card.bg : '';
     var hold = window.__relayIosUI.hold(function () { return { title: entry.title, items: [{ label: 'Resume', run: card.open }].concat(entry.kind === 'series' ? [] : [{ label: 'Remove from Continue watching', run: function () { window.__relayProgress.remove(entry.kind, entry.sid); c.setState({}); } }]) }; });
-    return Object.assign({ at: entry.updatedAt, isLogo: false, isBlank: !bg, blankIcon: window.__relayIosUI.icon('tv'), logo: 'none', bg: bg || '#fff', title: card.title, sub: card.sub, hasPct: true, pct: card.pct, open: window.__relayIosUI.tap(card.open), hold: hold }, badge());
+    return Object.assign({ at: entry.updatedAt, isLogo: false, isBlank: !bg, blankIcon: window.__relayIosUI.icon('tv'), logo: 'none', bg: bg || 'var(--ix-card)', title: card.title, sub: card.sub, hasPct: true, pct: card.pct, open: window.__relayIosUI.tap(card.open), hold: hold }, badge());
   }
   function progressCards(c, values, wanted) {
     var list = window.__relayProgress ? window.__relayProgress.list() : []; // values.cont is built from the same list
@@ -115,10 +135,14 @@
     var list = heroes(c, option), n = list.length ? ((c.state.hero || 0) % list.length + list.length) % list.length : 0, pick = list[n];
     if (!pick) return null;
     var item = pick.item, art = window.__relayIosTmdb.art(item, function () { c.setState({}); }) || {}, css = window.__relayTitleDetails.cssUrl;
-    var background = art.poster ? css(art.poster) : item.art, rating = art.rating || (/\d/.test(String(item.rating)) ? item.rating : '');
+    function backdrop(at) {
+      var x = list[(at + list.length) % list.length].item, own = window.__relayIosTmdb.art(x, function () { c.setState({}); }) || {}, image = own.poster ? css(own.poster) : x.art;
+      return (image ? image + ' center top/cover no-repeat,' : '') + '#1c1c1e';
+    }
+    var rating = art.rating || (/\d/.test(String(item.rating)) ? item.rating : '');
     return {
-      badge: pick.badge, title: item.title, logo: art.logo ? css(art.logo) + ' center/contain no-repeat' : 'none', hasLogo: !!art.logo, noLogo: !art.logo,
-      bg: (background ? background + ' center top/cover no-repeat,' : '') + '#1c1c1e', facts: F.facts([art.genres || item.genre, art.year || item.year, rating ? '★' + rating : '']),
+      badge: pick.badge, title: nameOf(item), logo: art.logo ? css(art.logo) + ' center/contain no-repeat' : 'none', hasLogo: !!art.logo, noLogo: !art.logo,
+      bg: backdrop(n), prevBg: backdrop(n - 1), nextBg: backdrop(n + 1), facts: F.facts([art.genres || item.genre, art.year || item.year, rating ? '★' + rating : '']),
       open: open(c, item), next: function () { c.setState({ hero: (n + 1) % list.length }); }, previous: function () { c.setState({ hero: (n - 1 + list.length) % list.length }); },
       dots: list.map(function (_, i) { return { cls: i === n ? 'ix-dot ix-dot-on' : 'ix-dot', go: function () { c.setState({ hero: i }); } }; }),
     };
@@ -164,7 +188,7 @@
   function newest(kind) { return once('newest:' + kind, stampOf(kind), function () { var all = titles(kind); return all.some(function (x) { return x.added; }) ? all.slice().sort(function (a, b) { return b.added - a.added; }) : all; }); }
   /** The first categories (provider order, not hidden) with their first titles, in one pass. */
   function categoryRows(kind, names, hidden) {
-    return once('rows:' + kind, libraryKey() + ':' + hidden.join('|'), function () {
+    return once('rows:' + kind, stampOf(kind) + hidden.join('|'), function () {
       var wanted = names.filter(function (n) { return n !== 'All' && hidden.indexOf(n) < 0; }).slice(0, CATEGORY_ROWS), found = Object.create(null);
       wanted.forEach(function (n) { found[n] = []; });
       titles(kind).forEach(function (x) { var list = found[x.category || x.genre]; if (list && list.length < ROW_ITEMS) list.push(x); });
@@ -201,10 +225,10 @@
     else {
       var kind = s.tab === 'series' ? 'series' : 'movie', items = values.catRows;
       if (s.cat === 0) { var size = 60, all = newest(kind), page = Math.max(0, Math.min(Math.ceil(all.length / size) - 1, s.libraryBrowsePage || 0)); items = all.slice(page * size, (page + 1) * size); out.title = 'Recently added'; }
-      out.catRows = items.map(function (x) { return poster(c, x); });
+      out.catRows = grouped(items).map(function (x) { return poster(c, x); });
     }
     return out;
   }
 
-  window.RelayIosData = Object.freeze({ channels: channels, home: home, library: library, lists: lists, libraryKey: libraryKey, kindKey: kindKey, hiddenKind: hiddenKind });
+  window.RelayIosData = Object.freeze({ channels: channels, home: home, library: library, lists: lists, libraryKey: libraryKey, kindKey: kindKey, hiddenKind: hiddenKind, poster: poster, rows: rows, titleById: titleById, nameOf: nameOf });
 })();

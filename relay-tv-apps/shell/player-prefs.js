@@ -25,6 +25,8 @@
   var DEINTERLACE = Object.freeze(['auto', 'on', 'off']);
   var SUBTITLE_SIZE = Object.freeze({ min: 14, max: 40, step: 2 });
   var SESSION_ONLY = Object.freeze(['speed']); // playback speed resets with the app, like every player
+  var ENGINES = Object.freeze(['auto', 'system', 'native', 'direct', 'convert']);
+  var LIVE_BUFFER = Object.freeze({ min: 2, max: 20, step: 2 });
   var DEFAULTS = Object.freeze({
     aspect: 'fit',
     brightness: 1,
@@ -32,6 +34,9 @@
     speed: 1,
     subtitleSize: 22,
     subtitleLang: 'auto',
+    engine: 'auto', // auto | system | native (phones, TV) | direct | convert (computers)
+    matchRate: false, // switch the screen to the video's frame rate (Android, computers)
+    liveBuffer: 4, // seconds of live TV kept ahead (MPEG-TS streams)
     autoSubtitles: true, // fetch and show online subtitles in the preferred language when a title starts
     deinterlace: 'auto',
     osKey: '',
@@ -51,6 +56,9 @@
     if ('volume' in patch) out.volume = clamp(patch.volume, 0, 1, base.volume);
     if ('speed' in patch) out.speed = clamp(patch.speed, SPEEDS[0], SPEEDS[SPEEDS.length - 1], base.speed);
     if ('subtitleSize' in patch) out.subtitleSize = clamp(patch.subtitleSize, SUBTITLE_SIZE.min, SUBTITLE_SIZE.max, base.subtitleSize);
+    if ('engine' in patch) out.engine = ENGINES.indexOf(patch.engine) >= 0 ? patch.engine : base.engine;
+    if ('matchRate' in patch) out.matchRate = patch.matchRate === true;
+    if ('liveBuffer' in patch) out.liveBuffer = clamp(patch.liveBuffer, LIVE_BUFFER.min, LIVE_BUFFER.max, base.liveBuffer);
     if ('subtitleLang' in patch) out.subtitleLang = text(patch.subtitleLang, base.subtitleLang, 12);
     if ('autoSubtitles' in patch) out.autoSubtitles = patch.autoSubtitles !== false;
     if ('deinterlace' in patch) out.deinterlace = DEINTERLACE.indexOf(patch.deinterlace) >= 0 ? patch.deinterlace : base.deinterlace;
@@ -93,5 +101,5 @@
     function subscribe(fn) { listeners.push(fn); return function () { listeners = listeners.filter(function (x) { return x !== fn; }); }; }
     return Object.freeze({ get: get, set: set, subscribe: subscribe });
   }
-  return Object.freeze({ createPrefs: createPrefs, DEFAULTS: DEFAULTS, ASPECTS: ASPECTS, SPEEDS: SPEEDS, DEINTERLACE: DEINTERLACE, SUBTITLE_SIZE: SUBTITLE_SIZE, STORAGE_KEY: STORAGE_KEY });
+  return Object.freeze({ createPrefs: createPrefs, DEFAULTS: DEFAULTS, ASPECTS: ASPECTS, SPEEDS: SPEEDS, DEINTERLACE: DEINTERLACE, SUBTITLE_SIZE: SUBTITLE_SIZE, LIVE_BUFFER: LIVE_BUFFER, ENGINES: ENGINES, STORAGE_KEY: STORAGE_KEY });
 });

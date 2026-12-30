@@ -37,9 +37,43 @@
   }
 
   // ---- pages ---------------------------------------------------------------------------------------
+  function O() { return window.__relayIosPrefs; }
+  function choices(key) { return window.RelayIosPrefs.CHOICES[key]; }
+  /** Opens the list of choices for a setting of shell/ios-prefs.js. */
+  function pick(label, icon, key, hint) {
+    return link(label, icon, function () { window.__relayDropdown.open({ style: 'sheet', title: label, current: O().get(key), options: choices(key), onPick: function (v) { O().set(key, v); } }); }, { value: O().get(key), hint: hint });
+  }
+  function onOff(label, icon, key, hint) { return toggle(label, icon, O().get(key), function () { O().set(key, !O().get(key)); }, hint); }
+  /** Every choice as its own row, the current one marked. */
+  function radios(key, run) {
+    return choices(key).map(function (v) { var on = O().get(key) === v; return { label: v, icon: '', isRadio: true, showLabel: true, rRing: on ? 'var(--ix-accent)' : '#8a8a8e', rDot: on ? 'var(--ix-accent)' : 'transparent', click: function () { O().set(key, v); if (run) run(); } }; });
+  }
+  function stepper(value, text, limits, save) {
+    var can = 'var(--ix-text)', cannot = 'var(--ix-off)';
+    return { icon: '', showLabel: false, isStepper: true, value: text, dec: function () { if (value > limits.min) save(value - limits.step); }, inc: function () { if (value < limits.max) save(value + limits.step); }, decFg: value > limits.min ? can : cannot, incFg: value < limits.max ? can : cannot };
+  }
+  function size(bytes) { return bytes < 1048576 ? Math.round(bytes / 1024) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB'; }
+  function editUserAgent(c) {
+    window.__relayDropdown.dialog({ style: 'sheet', title: 'User agent', message: 'Some providers only answer apps with a certain name. Leave this empty unless yours asked for one.', fields: [{ name: 'agent', label: 'User agent', value: O().get('userAgent'), placeholder: 'RelayTV/2.0' }],
+      primary: { label: 'Save', run: function (v) { var want = String(v.agent || '').trim(); if (O().set('userAgent', want) !== want) return Promise.reject(new Error('Use plain letters, numbers and symbols, up to 200 characters.')); c.toastMsg('Used from the next stream on'); } } });
+  }
+  var guideBytes = null;
+  function measure(c) { var X = window.__relayXmltvSources; if (!X || guideBytes !== null) return; guideBytes = 0; X.cacheBytes().then(function (n) { guideBytes = n || 0; c.setState({}); }, function () {}); }
+  function clearGuide(c) {
+    c.confirm('Clear guide data?', 'Saved listings are removed from this iPhone and downloaded again when needed. Your guide sources stay.', 'Clear', function () {
+      var X = window.__relayXmltvSources; if (window.__relayEpg) window.__relayEpg.forget();
+      Promise.resolve(X && X.clearCache()).then(function () { guideBytes = null; c.toastMsg('Guide data cleared'); });
+    });
+  }
+  function clearRow(c, label) { measure(c); return link(label, 'eraser', function () { clearGuide(c); }, { value: guideBytes ? size(guideBytes) : '' }); }
   function general(c, groups) {
-    var E = window.__relayErrorReports, downloads = groupWith(groups, 'Download location'), out = [];
+    var E = window.__relayErrorReports, downloads = groupWith(groups, 'Download location'), L = window.__relayLive;
+    var out = [
+      { title: 'Playlist', footer: 'Out-of-date playlists are downloaded while you use the app.' + (L && L.importedAgo ? ' Last update: ' + L.importedAgo + '.' : ''), rows: [pick('Update playlists', 'refresh-cw', 'update')] },
+      { title: 'Provider', footer: 'Change these only if channels do not play. With your own user agent, movies are sent through the app, so AirPlay may not find them; M3U8 channels keep the system’s name.', rows: [pick('Live TV format', 'radio-tower', 'streamFormat'), link('User agent', 'id-card', function () { editUserAgent(c); }, { value: O().get('userAgent') || 'Default' })] },
+    ];
     if (downloads) out.push(Object.assign({}, downloads, { title: 'Downloads' }));
+    out.push({ title: 'Clean up storage', rows: [clearRow(c, 'TV Guide data')] });
     if (E) {
       var on = E.enabled(), rows = [toggle('Keep error reports', 'bug', on, function () { E.setEnabled(!on); c.setState({}); })];
       if (on) rows.push(link('Share report', 'share', function () { Promise.resolve().then(E.exportFile).catch(function (err) { c.confirm('Couldn’t share the report', err.message, 'OK', function () {}); }); }, { value: E.list().length + ' entries' }));
@@ -47,17 +81,52 @@
     }
     return out;
   }
+  function profiles(c, groups) {
+    var g = group(groups, 'Profiles'), P = window.__relayProfiles; if (!g) return [];
+    return [Object.assign({}, g, { title: '' }), { footer: 'Shows the profiles each time the app starts. A profile with a PIN always asks.', rows: [toggle('Ask who’s watching', 'user-round-check', P.askOnLaunch(), function () { P.setAskOnLaunch(!P.askOnLaunch()); c.setState({}); })] }];
+  }
+  function userInterface(c) {
+    var layout = (c.state.P || {}).epgLayout === 'Grid' ? 'Grid' : 'List';
+    return [
+      { title: 'Home', rows: [link('Home sections', 'house', function () { c.setState({ settings: false, sub: null, subStack: [], cust: true, tab: 'home', screen: null, cat: null }); }), pick('When the app opens', 'rocket', 'launch')] },
+      { title: 'Titles', footer: 'Grouping shows one poster for the versions of a title (languages, qualities). Hold the poster to choose another version.', rows: [onOff('Group similar items', 'layers', 'groupSimilar'), onOff('Clean up names', 'sparkles', 'cleanNames', 'Hides tags such as “EN -” and “4K”')] },
+      { title: 'Theme', rows: radios('theme') },
+      { title: 'EPG style', rows: radios('epgStyle') },
+      { title: 'EPG layout', rows: ['List', 'Grid'].map(function (v) { return { label: v, icon: '', isRadio: true, showLabel: true, rRing: v === layout ? 'var(--ix-accent)' : '#8a8a8e', rDot: v === layout ? 'var(--ix-accent)' : 'transparent', click: function () { c.setP('epgLayout', v); } }; }) },
+    ];
+  }
   function videoPlayer(c) {
-    var api = window.__relayPlayerPrefs, p = api.get(), P = window.__relayProfiles, me = P && P.active();
-    var save = function (patch) { api.set(patch); c.setState({}); }, aspects = window.RelayPlayerPrefs.ASPECTS, size = window.RelayPlayerPrefs.SUBTITLE_SIZE;
-    var aspect = aspects.filter(function (a) { return a.id === p.aspect; })[0] || aspects[0];
+    var api = window.__relayPlayerPrefs, p = api.get(), P = window.__relayProfiles, me = P && P.active(), R = window.RelayPlayerPrefs, skip = String((c.state.P || {}).skip || '10');
+    var save = function (patch) { api.set(patch); c.setState({}); }, aspects = R.ASPECTS, langs = [['Automatic', 'auto'], ['English', 'en'], ['French', 'fr'], ['Spanish', 'es'], ['German', 'de'], ['Italian', 'it'], ['Portuguese', 'pt'], ['Arabic', 'ar'], ['Turkish', 'tr'], ['Russian', 'ru'], ['Hindi', 'hi']];
+    var aspect = aspects.filter(function (a) { return a.id === p.aspect; })[0] || aspects[0], lang = langs.filter(function (l) { return l[1] === p.subtitleLang; })[0] || langs[0];
     return [
       { title: 'Playback', rows: [
         link('Picture', 'ratio', function () { window.__relayDropdown.open({ style: 'sheet', title: 'Picture', current: p.aspect, options: aspects.map(function (a) { return { label: a.label, value: a.id, detail: a.hint }; }), onPick: function (id) { save({ aspect: id }); } }); }, { value: aspect.label }),
-      ].concat(me ? [toggle('Play next episode', 'skip-forward', me.autoplayNext, function () { P.update(me.id, { autoplayNext: !me.autoplayNext }); c.setState({}); })] : []) },
-      { title: 'Subtitles', rows: [toggle('Find subtitles automatically', 'captions', p.autoSubtitles, function () { save({ autoSubtitles: !p.autoSubtitles }); })] },
-      { title: 'Subtitles font size', rows: [{ icon: '', showLabel: false, isStepper: true, value: p.subtitleSize + ' px', dec: function () { save({ subtitleSize: p.subtitleSize - size.step }); }, inc: function () { save({ subtitleSize: p.subtitleSize + size.step }); }, decFg: p.subtitleSize > size.min ? '#000' : '#c7c7cc', incFg: p.subtitleSize < size.max ? '#000' : '#c7c7cc' }] },
-    ];
+        link('Jump length', 'rotate-cw', function () { window.__relayDropdown.open({ style: 'sheet', title: 'Jump length', current: skip, options: ['10', '15', '30'].map(function (n) { return { label: n + ' seconds', value: n }; }), onPick: function (n) { c.setP('skip', n); } }); }, { value: skip + ' s' }),
+      ].concat(me ? [toggle('Play next episode', 'skip-forward', me.autoplayNext, function () { P.update(me.id, { autoplayNext: !me.autoplayNext }); c.setState({}); })] : [], [onOff('Next episode button', 'pointer', 'nextButton', 'Appears near the end of an episode')]) },
+    ].concat(window.RelayVideoSettings ? window.RelayVideoSettings.groups(window, {
+      radio: function (r) { return { label: r.label, hint: r.hint, icon: '', isRadio: true, showLabel: true, rRing: r.isOn ? 'var(--ix-accent)' : '#8a8a8e', rDot: r.isOn ? 'var(--ix-accent)' : 'transparent', click: r.click }; },
+      toggle: function (r) { return toggle(r.label, r.icon, r.isOn, r.click); },
+    }, function () { c.setState({}); }) : [], [
+      { title: 'Audio', rows: [pick('Preferred language', 'audio-lines', 'audioLang', 'When the video offers it')] },
+      { title: 'Subtitles', rows: [
+        toggle('Find subtitles automatically', 'captions', p.autoSubtitles, function () { save({ autoSubtitles: !p.autoSubtitles }); }),
+        link('Subtitle language', 'languages', function () { window.__relayDropdown.open({ style: 'sheet', title: 'Subtitle language', current: lang[1], options: langs.map(function (l) { return { label: l[0], value: l[1] }; }), onPick: function (v) { save({ subtitleLang: v }); } }); }, { value: lang[0] }),
+        pick('Subtitle style', 'type', 'captionStyle'),
+      ] },
+      { title: 'Subtitles font size', rows: [stepper(p.subtitleSize, p.subtitleSize + ' px', R.SUBTITLE_SIZE, function (v) { save({ subtitleSize: v }); })] },
+      { title: 'Live TV buffer', footer: 'More seconds survive a weak connection better but start further behind. Applies to TS channels.', rows: [stepper(p.liveBuffer, p.liveBuffer + ' seconds', R.LIVE_BUFFER, function (v) { save({ liveBuffer: v }); })] },
+      { title: 'Channel change delay', footer: 'While you change channels quickly, only the one you stop at is opened. Helps providers that allow one connection.', rows: [stepper(O().get('zapDelay'), O().get('zapDelay') + ' milliseconds', { min: 0, max: 2000, step: 250 }, function (v) { O().set('zapDelay', v); })] },
+    ]);
+  }
+  function epg(c, groups) {
+    var X = window.__relayXmltvSources, kept = groups.map(function (g) { return g.title === 'Custom XMLTV sources' ? Object.assign({}, g, { footer: 'Programmes from these guides fill in channels your provider has no guide for.', rows: g.rows.filter(function (r) { return r.label !== 'Refresh all'; }) }) : g; });
+    return [{ title: 'Settings', rows: [onOff('Refresh automatically', 'history', 'epgAuto', 'Guide sources, every 12 hours'),
+      link('Refresh now', 'refresh-cw', function () { if (window.__relayEpg) window.__relayEpg.forget(); if (X) X.refreshAll(); c.toastMsg('Refreshing the guide'); }), clearRow(c, 'Clear guide data')] }].concat(kept);
+  }
+  function trakt(groups) {
+    var isSignedIn = groups.some(function (g) { return g.rows.some(function (r) { return /^Connected/.test(r.label); }); }); if (!isSignedIn) return groups;
+    return groups.slice(0, 1).concat([{ footer: 'Sends what you watch to Trakt.', rows: [onOff('Sync playback progress', 'refresh-cw', 'traktSync')] }], groups.slice(1));
   }
   function pickBackup() {
     return new Promise(function (resolve, reject) {
@@ -109,7 +178,10 @@
     var sub = c.state.sub;
     if (!sub) return main(c, groups);
     if (sub === 'General') return general(c, c.__relayMainGroups());
-    if (sub === 'Profiles') { var g = group(c.__relayMainGroups(), 'Profiles'); return g ? [Object.assign({}, g, { title: '' })] : []; }
+    if (sub === 'Profiles') return profiles(c, c.__relayMainGroups());
+    if (sub === 'User interface') return userInterface(c);
+    if (sub === 'EPG') return epg(c, groups);
+    if (sub === 'Watch tracking') return trakt(groups);
     if (sub === 'Video player') return videoPlayer(c);
     if (sub === 'Backup') return backup(c);
     if (sub === 'Manage content') return content(c);

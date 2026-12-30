@@ -89,6 +89,22 @@ Notes
 - iOS: project generated with Swift Package Manager (no CocoaPods needed). Needs Xcode to build;
   this machine only has Command Line Tools, so it has not been compiled here.
 
+### Video engines and refresh rate — `shell/native-video.js`, `shell/frame-rate.js`, `shell/video-settings.js`
+
+Settings ▸ Video player (Playback on computers and TVs) offers the engines a device has. **Automatic** is the default.
+
+| Device | Engines | Refresh-rate matching |
+|---|---|---|
+| Android phone and TV | WebView, Media3 (`RelayVideoPlugin.java`) | the screen's own modes |
+| iPhone | WebKit, VLC (`RelayVideoPlugin.swift`) | no: iOS offers no control |
+| macOS, Windows | direct, FFmpeg conversion | in full screen (`desktop/display-rate.cjs`) |
+
+The native engines draw behind the page, which opens a hole where the picture is. `create()` returns an element that
+behaves like the `<video>` the player drives, so controls, subtitles, resume and Trakt are the same code.
+
+Before the first iPhone build run `npm run ios:vlc`: it downloads VideoLAN's MobileVLCKit (230 MB), checks it and keeps
+the 75 MB the app needs in `mobile/ios/VLC` (git-ignored). VLCKit is LGPL 2.1; the app shows the notice in Acknowledgements.
+
 ## First run — `shell/onboarding.*`, `shell/library-state.js`
 
 On first launch (per install) the app shows a first-run experience in the design's own language:

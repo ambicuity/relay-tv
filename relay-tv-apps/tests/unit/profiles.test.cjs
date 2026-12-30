@@ -119,3 +119,11 @@ test('in the app, switching profile switches which data the rest of the app read
   assert.deepEqual(plain(JSON.parse(win.localStorage.getItem('relay.library.v1')).desktop), { favorites: [1] });
   assert.equal(win.localStorage.m.get('relay.progress.v1::' + kid.id), '{"kid":true}');
 });
+
+test('asking at launch can be turned on for one profile and off for several, and is remembered', () => {
+  const kv = memory(), s = P.createStore(kv);
+  s.setAskOnLaunch(true); assert.equal(s.askOnLaunch(), true);
+  assert.equal(P.createStore(kv).askOnLaunch(), true);
+  s.add({ name: 'Sam' }); s.setAskOnLaunch(false); s.add({ name: 'Kim' });
+  assert.equal(P.createStore(kv).askOnLaunch(), false);
+});

@@ -563,7 +563,7 @@
   }
   function infoSection(p) {
     var i = p.info(); if (!i) return [status(tr('p.info.nothing', 'Nothing is playing.'))];
-    var engineNames = { direct: tr('p.engine.direct', 'Direct'), remux: tr('p.engine.remux', 'Remux (audio → AAC)'), transcode: tr('p.engine.transcode', 'Transcode (ffmpeg)'), mpegts: 'MPEG-TS (mpegts.js)', hls: tr('p.engine.hls', 'Native HLS'), native: tr('p.engine.native', 'Native') };
+    var engineNames = { direct: tr('p.engine.direct', 'Direct'), remux: tr('p.engine.remux', 'Remux (audio → AAC)'), transcode: tr('p.engine.transcode', 'Transcode (ffmpeg)'), mpegts: 'MPEG-TS (mpegts.js)', hls: tr('p.engine.hls', 'Native HLS'), native: tr('p.engine.native', 'Native'), 'native-app': window.__relayNativeVideo ? window.__relayNativeVideo.name : 'Native' };
     var type = i.live ? tr('p.info.liveTv', 'Live TV') : i.kind === 'episode' ? tr('p.info.episode', 'Series episode') : tr('p.info.movie', 'Movie');
     var videoText = (i.width && i.height ? i.width + '×' + i.height : '—') + (i.videoCodec ? ' · ' + i.videoCodec : '') + (i.fps ? ' · ' + i.fps + ' fps' : '') + (i.interlaced ? ' · ' + tr('p.info.interlaced', 'interlaced') : '');
     var subsText = i.subtitle + (i.subtitleCount ? ' (' + tr('p.info.available', { other: '{count} available' }, { count: i.subtitleCount }) + ')' : '');

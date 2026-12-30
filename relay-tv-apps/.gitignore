@@ -16,3 +16,5 @@ desktop/manual-fix/
 desktop/manual-review/
 mobile/android/keystore/
 mobile/android/keystore.properties
+mobile/ios/VLC/MobileVLCKit.xcframework/
+mobile/ios/VLC/.build/

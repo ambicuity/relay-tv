@@ -72,7 +72,7 @@
     }).then(function (location) {
       var url = window.relayShell.streamUrl(item.kind === 'episode' ? 'series' : 'movie', item.sid, item.ext);
       if (!url) throw Object.assign(new Error('Connect your playlist to download.'), { permanent: true });
-      return plugin.start({ id: id, url: url, location: location, headers: { 'User-Agent': 'RelayTV/2.0' } });
+      return plugin.start({ id: id, url: url, location: location, headers: { 'User-Agent': (window.__relayUserAgent && window.__relayUserAgent()) || 'RelayTV/2.0' } });
     }).catch(function (err) { failed(id, err && err.message || 'The download could not start.', err && err.permanent); });
   }
   function failed(id, message, permanent) {
@@ -159,10 +159,12 @@
     var item = find(keyOf(kind, p.sid));
     return item && item.state === 'done' ? item : null;
   }
+  /** A title may hold # or %, which end or garble an address. */
+  function addressPath(path) { return String(path).split('/').map(encodeURIComponent).join('/'); }
   function preparePlayUrl(item) {
     if (!item || item.state !== 'done' || !item.location) return;
     plugin.playUrl({ location: item.location, name: fileName(item) }).then(function (r) {
-      playUrls[item.id] = r.url || (r.path && C.convertFileSrc ? C.convertFileSrc(r.path) : '');
+      playUrls[item.id] = r.url || (r.path && C.convertFileSrc ? C.convertFileSrc(addressPath(r.path)) : '');
     }).catch(function () {
       // Never delete anything here: only forget the entry when the file is really gone (deleted in
       // Files or by a cleaner). Any other failure keeps it, and the next start tries again.
@@ -314,7 +316,15 @@
   // Android: live streams play through mpegts.js from the plugin's loopback server (CORS-free, and MSE
   // decodes HEVC where the WebView's own HLS player shows no picture). shell/provider-runtime.js reads this.
   if (android) plugin.liveBase().then(function (r) { if (r && r.base) window.__relayLiveProxyBase = r.base; }).catch(function () { /* HLS stays the live path */ });
-  window.__relayMobileDownloads = Object.freeze({ available: native, install: install, settingsGroup: settingsGroup, list: function () { return state; },
+  /** The movie or episode that is playing (the iPhone's video screen). */
+  function addPlaying(c, p, item, series) {
+    var quota = quotaCheck(), ep = null;
+    if (!quota.allowed) return c.confirm('Download limit reached', quota.message, 'OK', function () {});
+    ((series && series.seasons) || []).forEach(function (s) { s.episodes.forEach(function (e) { if (String(e.id) === String(p.sid)) ep = e; }); });
+    if (p.kind === 'episode' && !ep) return c.toastMsg('Episodes are still loading');
+    c.toastMsg(add(ep ? episodeSpec(item, ep) : movieSpec(item)) ? 'Downloading “' + item.title + '”' : 'Already in Downloads');
+  }
+  window.__relayMobileDownloads = Object.freeze({ available: native, addPlaying: addPlaying, install: install, settingsGroup: settingsGroup, list: function () { return state; },
     network: function () { return { prefs: netPrefs, status: netStatus, blocked: blocked() }; }, quota: quotaCheck, setNetworkPref: setNetPref });
   if (!native) return;
   var tries = 0;

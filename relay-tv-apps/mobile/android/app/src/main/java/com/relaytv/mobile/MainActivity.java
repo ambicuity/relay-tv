@@ -45,6 +45,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(RelayVpnPlugin.class);
         registerPlugin(RelayMediaPlugin.class);
         registerPlugin(RelayRemotePlugin.class);
+        registerPlugin(RelayVideoPlugin.class);
         super.onCreate(savedInstanceState);
         voiceSearch = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             ArrayList<String> said = result.getData() != null ? result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
@@ -141,7 +142,11 @@ public class MainActivity extends BridgeActivity {
         if (m != null && !isChangingConfigurations() && SystemClock.elapsedRealtime() - pipExitedAt < PIP_DISMISS_WINDOW_MS) {
             pipExitedAt = 0;
             m.mediaAction("pause");
+            return;
         }
+        // The screen was locked over the small window: the page still counts that as watching.
+        boolean pip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode();
+        if (m != null && pip && m.isPlaying() && !m.backgroundAudio()) m.mediaAction("pause");
     }
 
     @Override

@@ -5,5 +5,6 @@ class RelayBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(RelayStorePlugin())
         bridge?.registerPluginInstance(RelayDownloadsPlugin())
         bridge?.registerPluginInstance(RelayMediaProxyPlugin())
+        bridge?.registerPluginInstance(RelayVideoPlugin())
     }
 }

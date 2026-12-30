@@ -75,9 +75,14 @@
   var PIP_CSS = [
     'html.' + PIP_CLASS + ', html.' + PIP_CLASS + ' body { background: #000 !important; overflow: hidden !important; }',
     'html.' + PIP_CLASS + ' body * { visibility: hidden !important; animation: none !important; transition: none !important; }',
-    'html.' + PIP_CLASS + ' video.relay-video { visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important;',
+    'html.' + PIP_CLASS + ' .relay-video { visibility: visible !important; position: fixed !important; left: 0 !important; top: 0 !important;',
     '  width: 100vw !important; height: 100vh !important; max-width: none !important; max-height: none !important; transform: none !important;',
     '  object-fit: contain !important; background: #000 !important; z-index: 2147483647 !important; }',
+    // The native engine's picture is behind the page (shell/native-video.js): its element stays clear.
+    'html.' + PIP_CLASS + ' div.relay-video { background: transparent !important; }',
+    'html.' + PIP_CLASS + ' .relay-video * { visibility: visible !important; }',
+    // The phone's turned full screen must not turn the small window. Its own rule: older WebViews skip :has().
+    'html.' + PIP_CLASS + ' body *:has(.relay-video) { transform: none !important; }',
   ].join('\n');
 
   // ---- browser / Capacitor --------------------------------------------------------------------------

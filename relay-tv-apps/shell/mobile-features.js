@@ -60,6 +60,14 @@
 
   // ---- Settings ▸ Integrations (shell/integrations.js) ----------------------------------------------
   function settingsRow(label, icon, x) { return Object.assign({ label: label, icon: icon ? new URL('vendor/lucide/icons/' + icon + '.svg', document.baseURI).href : '', iconBg: '#e5e5ea', iconFg: '#3a3a3c' }, x); }
+  /** Settings ▸ Video player (shell/video-settings.js) in the phone design's rows. */
+  function videoGroups(c) {
+    var V = window.RelayVideoSettings, accent = c.acc ? c.acc() : '#ff9f0a'; if (!V) return [];
+    return V.groups(window, {
+      radio: function (r) { return { label: r.label, hint: r.hint, icon: '', isRadio: true, showLabel: true, rRing: r.isOn ? accent : '#c7c7cc', rDot: r.isOn ? accent : 'transparent', click: r.click }; },
+      toggle: function (r) { return settingsRow(r.label, r.icon, Object.assign({ hint: r.hint, isToggle: true, toggle: function (e) { if (e && e.stopPropagation) e.stopPropagation(); r.click(); }, click: r.click }, c.sw(r.isOn))); },
+    }, function () { c.setState({}); });
+  }
   function integrationsGroup(original) {
     var I = window.__relayIntegrations;
     if (!I) return original;
@@ -231,7 +239,7 @@
       if (vpnPick && sub === vpnPick.label) return vpnMethodGroups(vpnPick);
       if (sub === 'EPG' && window.__relayXmltvSources) return epgGroups();
       // Only what this version really does, instead of the design's prototype content.
-      if (L() && window.RelayMobileSettings) out = window.RelayMobileSettings.apply(out, sub, { config: window.__relayConfig, vpn: canUseVpn(), row: settingsRow, open: function (url) { window.open(url, '_blank', 'noopener'); } });
+      if (L() && window.RelayMobileSettings) out = window.RelayMobileSettings.apply(out, sub, { config: window.__relayConfig, vpn: canUseVpn(), video: videoGroups(c), engine: window.__relayNativeVideo && window.__relayNativeVideo.available() ? window.__relayNativeVideo.name : '', row: settingsRow, open: function (url) { window.open(url, '_blank', 'noopener'); } });
       if (!sub) out = out.map(function (g) { return g.title === 'Integrations' ? integrationsGroup(g) : g.title === 'Network' ? vpnNetworkGroup(g) : g; });
       // Profiles (shell/profiles-ui.js): who is watching, and managing up to four profiles.
       if (!sub && window.__relayProfilesUI && window.__relayProfiles) {

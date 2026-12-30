@@ -3,7 +3,7 @@
 // closing. Only transform and opacity change; with Reduce Motion on, everything switches at once.
 (function () {
   'use strict';
-  var PAGE_MS = 380, LEAVE_MS = 280, EASE = 'cubic-bezier(.32,.72,0,1)', PARALLAX = 0.28, EDGE_PX = 24, BACK_PX = 70;
+  var PAGE_MS = 380, LEAVE_MS = 280, EASE = 'cubic-bezier(.32,.72,0,1)', PARALLAX = 0.28, EDGE_PX = 24, HEAD_PX = 90, BACK_PX = 70;
   var TABS = ['home', 'live', 'series', 'movies'];
   var last = Object.create(null), running = Object.create(null);
 
@@ -37,23 +37,45 @@
       Array.prototype.forEach.call(twins, function (r, i) { if (rows[i].scrollLeft) r.scrollLeft = rows[i].scrollLeft; });
     } };
   }
-  function slide(name, scroller, ghost, how) {
+  /** A copy of a sheet's title and back button; it leaves with the old page while the new ones arrive. */
+  function headOf(scroller) {
+    var head = scroller.previousElementSibling; if (!head || !head.classList.contains('ix-fhead')) return null;
+    var copy = document.createElement('div'); copy.className = 'ix-head-ghost'; copy.setAttribute('aria-hidden', 'true');
+    Array.prototype.forEach.call(head.children, function (n) { if (!n.classList.contains('ix-head-ghost')) copy.appendChild(n.cloneNode(true)); });
+    lifeless(copy);
+    return { head: head, copy: copy };
+  }
+  /** The two headers change places. Returns the animations, or none for a page without its own header. */
+  function swapHeads(h, dir, time) {
+    if (!h || !h.head.isConnected) return [];
+    var own = function (box, cls) { return Array.prototype.filter.call(box.children, function (n) { return n.classList.contains(cls); })[0]; };
+    var at = function (px, opacity) { return { transform: 'translate3d(' + px + 'px,0,0)', opacity: opacity }; }, out = [];
+    var title = own(h.head, 'ix-ftitle'), old = own(h.copy, 'ix-ftitle'), back = own(h.head, 'ix-back'), oldBack = own(h.copy, 'ix-back');
+    h.head.appendChild(h.copy);
+    if (title) out.push(title.animate([at(dir * HEAD_PX, 0), at(0, 1)], time));
+    if (old) out.push(old.animate([at(0, 1), at(-dir * HEAD_PX, 0)], time));
+    if (back && oldBack) oldBack.remove(); // it stays where it is
+    else if (back) out.push(back.animate([{ opacity: 0 }, { opacity: 1 }], time));
+    else if (oldBack) out.push(oldBack.animate([{ opacity: 1 }, { opacity: 0 }], time));
+    return out;
+  }
+  function slide(name, scroller, ghost, how, head) {
     if (running[name]) running[name]();
     var away = how.isPush ? PARALLAX : 1, inFrom = how.dir > 0 ? 100 : -100 * away, outTo = how.dir > 0 ? -100 * away : 100, x = function (v) { return 'translate3d(' + v + '%,0,0)'; };
     var time = { duration: PAGE_MS, easing: EASE };
-    ghost.place();
+    ghost.place(); var heads = swapHeads(head, how.dir, time);
     ghost.el.style.zIndex = how.isPush && how.dir > 0 ? '0' : '2'; scroller.style.zIndex = '1';
     scroller.setAttribute('data-ix-moving', '1');
     var enter = scroller.animate([{ transform: x(inFrom) }, { transform: x(0) }], time), exit = ghost.el.animate([{ transform: x(0) }, { transform: x(outTo) }], time);
-    function done() { if (running[name] !== done) return; delete running[name]; enter.cancel(); exit.cancel(); ghost.el.remove(); scroller.style.zIndex = ''; scroller.removeAttribute('data-ix-moving'); }
+    function done() { if (running[name] !== done) return; delete running[name]; enter.cancel(); exit.cancel(); ghost.el.remove(); heads.forEach(function (a) { a.cancel(); }); if (head) head.copy.remove(); scroller.style.zIndex = ''; scroller.removeAttribute('data-ix-moving'); }
     running[name] = done; enter.onfinish = done; exit.onfinish = done;
   }
   /** Called while the next screen is being drawn: the page still shows the old one. */
   function track(name, scroller, page) {
     var how = step(last[name], page); last[name] = page;
     if (!how || !scroller || !scroller.isConnected || isOff()) return;
-    var ghost = ghostOf(scroller);
-    Promise.resolve().then(function () { if (scroller.isConnected) { scroller.scrollTop = 0; slide(name, scroller, ghost, how); } });
+    var ghost = ghostOf(scroller), head = headOf(scroller);
+    Promise.resolve().then(function () { if (scroller.isConnected) { scroller.scrollTop = 0; slide(name, scroller, ghost, how, head); } });
   }
   function watch(c) {
     var s = c.state;

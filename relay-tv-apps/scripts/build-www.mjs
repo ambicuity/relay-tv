@@ -257,7 +257,7 @@ const MOBILE_DATA_HOOKS = [
   ["push(screen) { this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }", "push(screen) { if (__RD && screen === 'guide') return this.setTab('live'); this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }"],
 ];
 
-const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-settings.js', 'ios-ui.js'];
+const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-ad-policy.js', 'ios-ads.js', 'ios-settings.js', 'ios-ui.js'];
 const IOS_STYLES = ['ios-ui.css', 'ios-player.css'];
 const TARGETS = [
   {
@@ -499,6 +499,7 @@ function localKeys() {
 }
 // Published from the gh-pages branch; the policy names the issues page as its contact.
 const PRIVACY_URL = 'https://ambicuity.github.io/relay-tv/privacy/';
+const APP_STORE_ID = '6853765876'; // Relay TV: Playlist Player
 const SUPPORT_URL = 'https://github.com/ambicuity/relay-tv/issues';
 function buildConfig(target) {
   const local = localKeys();
@@ -513,7 +514,7 @@ function buildConfig(target) {
     privacyUrl: key('RELAY_PRIVACY_URL', 'PRIVACY_URL') || PRIVACY_URL,
     termsUrl: key('RELAY_TERMS_URL', 'TERMS_URL'),
     supportUrl: key('RELAY_SUPPORT_URL', 'SUPPORT_URL') || SUPPORT_URL,
-    appStoreId: key('RELAY_APP_STORE_ID', 'APP_STORE_ID'), // set once the app is on the App Store: shows "Rate the app"
+    appStoreId: key('RELAY_APP_STORE_ID', 'APP_STORE_ID') || APP_STORE_ID, // "Rate the app" opens this page
     version: JSON.parse(readFileSync(path.join(ROOT, target.name === 'desktop' ? 'desktop' : 'mobile', 'package.json'), 'utf8')).version,
     builtAt: new Date().toISOString(),
   };

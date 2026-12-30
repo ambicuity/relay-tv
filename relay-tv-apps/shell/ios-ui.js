@@ -194,6 +194,7 @@
   function values(c, v) {
     install(c);
     window.__relayIosMotion.watch(c);
+    window.__relayIosAds.watch(c);
     var L = window.__relayLive, D = window.RelayIosData, active = A() && A().active(), look = active || window.RelayIosAccounts.LOOKS[0];
     // Behind the player nothing changes: its progress ticks must not rebuild the page.
     var isCovered = !!c.state.player;
@@ -225,6 +226,7 @@
       zapping = setTimeout(function () { if (c.state.player === from) play(i); }, wait);
     };
     window.__relayIosOptions.install(c);
+    window.__relayIosAds.install(c);
     S().onChange(update);
     if (A()) {
       A().onChange(update);

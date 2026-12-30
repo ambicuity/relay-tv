@@ -29,11 +29,12 @@
     var review = /^\d{6,}$/.test(String(config.appStoreId || '')) ? [link('Rate the app', 'star', function () { window.open('https://apps.apple.com/app/id' + config.appStoreId + '?action=write-review', '_blank'); })] : [];
     return [
       playlists(c),
+    ].concat(window.__relayIosAds.group(link), [
       { title: 'Advanced', rows: [page('General', 'settings'), page('Profiles', 'users'), page('User interface', 'sliders-horizontal'), page('Video player', 'play'), page('Backup', 'cloud'), page('EPG', 'book-open')] },
       { title: 'Integrations', rows: keep(integrations, 'Trakt', 'Trakt', 'square-check').concat(keep(integrations, 'Subtitles & metadata keys', 'Subtitles and metadata', 'captions')) },
       { title: 'Support', rows: keep(support, 'Help', 'Help', 'circle-help').concat(keep(support, 'What’s New', 'Changelog', 'newspaper'), review, keep(support, 'Acknowledgements', 'Acknowledgements', 'book-marked'), keep(support, 'Terms and Conditions', 'Terms and Conditions', 'signature')) },
       { mono: 'Relay TV ' + (config.version || ''), rows: [] },
-    ].filter(function (g) { return g.mono || g.rows.length; });
+    ]).filter(function (g) { return g.mono || g.rows.length; });
   }
 
   // ---- pages ---------------------------------------------------------------------------------------

@@ -76,6 +76,28 @@ test.describe('Relay TV iPhone movement', () => {
     await expect(page.locator('[data-screen-label="Settings"]')).toHaveCount(0);
   });
 
+  test('settings pages never show through each other, and the title moves with its page', async ({ page }) => {
+    await page.getByRole('button', { name: 'More', exact: true }).first().click();
+    await expect(page.locator('[data-screen-label="Settings"]')).toBeVisible(); await page.waitForTimeout(450);
+    await page.addStyleTag({ content: '.ix-ghost, .ix-ghost * { pointer-events: auto !important; }' }); // so that elementFromPoint sees what is painted on top
+    /** Half-way through: which page is painted on top where both are, and what the header shows. */
+    const halfway = (act: string) => page.evaluate(async (code) => {
+      new Function(code)(); await new Promise((r) => setTimeout(r, 0)); await new Promise(requestAnimationFrame);
+      const sheet = document.querySelector('[data-screen-label="Settings"]')!, moving = sheet.getAnimations({ subtree: true }).filter((a) => a instanceof Animation && !('animationName' in a) && !('transitionProperty' in a));
+      moving.forEach((a) => { a.pause(); a.currentTime = 90; });
+      const body = sheet.querySelector('.ix-body[data-ix-moving]')!, ghost = sheet.querySelector('.ix-ghost')!, a = body.getBoundingClientRect(), b = ghost.getBoundingClientRect();
+      const x = (Math.max(a.left, b.left, 0) + Math.min(a.right, b.right, 390)) / 2, top = document.elementFromPoint(x, 500)!, back = sheet.querySelector('.ix-fhead > .ix-back');
+      const r = back && back.getBoundingClientRect(), out = { onTop: ghost.contains(top) ? 'old' : body.contains(top) ? 'new' : top.className, solid: getComputedStyle(body).backgroundColor, titles: [...sheet.querySelectorAll('.ix-ftitle')].map((t) => [t.textContent!.trim(), Number(getComputedStyle(t).opacity) < 1]), back: !r || sheet.querySelector('.ix-fhead')!.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) };
+      moving.forEach((m) => m.play()); return out;
+    }, act);
+    const push = await halfway(`[...document.querySelectorAll('[data-screen-label="Settings"] .ix-set')].find((e) => /General/.test(e.textContent)).click()`);
+    expect(push).toEqual({ onTop: 'new', solid: 'rgb(242, 242, 247)', titles: [['General', true], ['Settings', true]], back: true });
+    await expect(page.locator('.ix-ghost')).toHaveCount(0); await expect(page.locator('[data-screen-label="Settings"] .ix-ftitle')).toHaveCount(1);
+    const pop = await halfway(click('[data-screen-label="Settings"] .ix-back'));
+    expect(pop).toEqual({ onTop: 'old', solid: 'rgb(242, 242, 247)', titles: [['Settings', true], ['General', true]], back: true });
+    await expect(page.locator('.ix-ghost')).toHaveCount(0); await expect(page.locator('[data-screen-label="Settings"] .ix-ftitle')).toHaveText('Settings');
+  });
+
   test('the glass lifts, slides with a magnified copy, and rests under the chosen tab', async ({ page }) => {
     await underGlass(page, 'Home');
     const frames = await film(page, tabClick(3), 900), xs = frames.map((f: W) => f.lens);

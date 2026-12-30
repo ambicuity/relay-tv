@@ -53,6 +53,7 @@ html:not(.relay-ios) .ix-tabs { bottom: 21px; }
 /* ---- moving pages (shell/ios-motion.js) ---- */
 .ix-ghost { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--ix-bg); } [data-ix-moving], .ix-ghost { will-change: transform; }
 .ix-full .ix-ghost .ix-body { position: absolute; inset: 0; } [data-ix-moving] { background: var(--ix-bg); }
+.ix-head-ghost { position: absolute; inset: 0; pointer-events: none !important; }
 .ix-ghost *, [data-screen-label="Home"], [data-screen-label="Category"], [data-screen-label="Library"] { animation: none !important; }
 
 /* ---- sections ---- */
@@ -125,12 +126,12 @@ html:not(.relay-ios) .ix-tabs { bottom: 21px; }
 .ix-bottom > .ix-gtitle:first-child { padding-top: 28px; }
 .ix-add { z-index: 63; padding-bottom: 53px; }
 .ix-dim:has(+ .ix-add) { z-index: 62; }
-.ix-fhead { position: absolute; inset: 0 0 auto; z-index: 2; height: 76px; background: linear-gradient(var(--ix-bg) 55%, rgba(var(--ix-haze),0)); pointer-events: none; } .ix-fhead > * { pointer-events: auto; }
+.ix-fhead { position: absolute; inset: 0 0 auto; z-index: 3; height: 76px; background: linear-gradient(var(--ix-bg) 55%, rgba(var(--ix-haze),0)); pointer-events: none; } .ix-fhead > * { pointer-events: auto; }
 .ix-ftitle, .ix-btitle { font-size: 17px; font-weight: 600; line-height: 22px; text-align: center; letter-spacing: -.01em; }
 .ix-ftitle { padding: 27px 64px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ix-btitle { padding: 26px 40px 42px; }
 .ix-back { position: absolute; top: 15px; left: 15px; width: 43px; height: 43px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: rgb(var(--ix-glass)); box-shadow: 0 6px 20px rgba(0,0,0,.08); }
 .ix-bhead { position: relative; height: 90px; margin: 0 -15px; }
-.ix-body { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 94px 16px calc(40px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+.ix-body { position: relative; height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 94px 16px calc(40px + env(safe-area-inset-bottom)); box-sizing: border-box; }
 .ix-sgroup { margin-bottom: 15px; }
 .ix-gtitle { padding: 0 16px 5px; font-size: 14.5px; font-weight: 600; line-height: 19px; letter-spacing: -.01em; color: var(--ix-grey); } .ix-gap { padding-top: 15px; }
 .ix-group { border-radius: 24px; background: var(--ix-card); overflow: hidden; } .ix-group:empty { display: none; }
@@ -172,3 +173,8 @@ html.ix-night .rd-sheet .rd-item { color: #fff; border-color: #38383d; } html.ix
 .relay-iphone [data-screen-label="iPhone"] [style*="#e5e5ea"] { border-color: var(--ix-rule) !important; }
 html.ix-night, html.ix-night body, html.ix-night #dc-root > div { background: #000 !important; }
 #relay-onboarding[data-theme="mobile"] .ob-primary { color: var(--ix-ink); }
+
+/* ---- the ad banner (shell/ios-ads.js): a native view below the page, which gives up this height ---- */
+html.ix-ads [data-screen-label="iPhone"] { height: calc(100% - var(--ix-ad)) !important; }
+html.ix-ads .rd-root { bottom: var(--ix-ad); }
+html.ix-ads .ix-tabs { bottom: 12px; }

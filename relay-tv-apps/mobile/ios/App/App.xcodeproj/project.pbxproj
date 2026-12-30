@@ -25,6 +25,10 @@
 		AC0000000000000000000007 /* VideoStage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000007 /* VideoStage.swift */; };
 		AC0000000000000000000008 /* VLCEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000008 /* VLCEngine.swift */; };
 		AC0000000000000000000009 /* RelayVideoPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000009 /* RelayVideoPlugin.swift */; };
+		AC0000000000000000000013 /* RelayAdsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000013 /* RelayAdsPlugin.swift */; };
+		AC0000000000000000000014 /* FullScreenAds.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000014 /* FullScreenAds.swift */; };
+		AC0000000000000000000015 /* RelayPurchasePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000015 /* RelayPurchasePlugin.swift */; };
+		AC0000000000000000000016 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = AC0000000000000000000017 /* GoogleMobileAds */; };
 		AC0000000000000000000010 /* VLC in Frameworks */ = {isa = PBXBuildFile; productRef = AC0000000000000000000011 /* VLC */; };
 /* End PBXBuildFile section */
 
@@ -49,6 +53,9 @@
 		AB0000000000000000000007 /* VideoStage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoStage.swift; sourceTree = "<group>"; };
 		AB0000000000000000000008 /* VLCEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VLCEngine.swift; sourceTree = "<group>"; };
 		AB0000000000000000000009 /* RelayVideoPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayVideoPlugin.swift; sourceTree = "<group>"; };
+		AB0000000000000000000013 /* RelayAdsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayAdsPlugin.swift; sourceTree = "<group>"; };
+		AB0000000000000000000014 /* FullScreenAds.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FullScreenAds.swift; sourceTree = "<group>"; };
+		AB0000000000000000000015 /* RelayPurchasePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RelayPurchasePlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -58,6 +65,7 @@
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
 				AC0000000000000000000010 /* VLC in Frameworks */,
+				AC0000000000000000000016 /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -93,6 +101,9 @@
 				AB0000000000000000000007 /* VideoStage.swift */,
 				AB0000000000000000000008 /* VLCEngine.swift */,
 				AB0000000000000000000009 /* RelayVideoPlugin.swift */,
+				AB0000000000000000000013 /* RelayAdsPlugin.swift */,
+				AB0000000000000000000014 /* FullScreenAds.swift */,
+				AB0000000000000000000015 /* RelayPurchasePlugin.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -125,6 +136,7 @@
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
 				AC0000000000000000000011 /* VLC */,
+				AC0000000000000000000017 /* GoogleMobileAds */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -158,6 +170,7 @@
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
 				AC0000000000000000000012 /* XCLocalSwiftPackageReference "VLC" */,
+				AC0000000000000000000018 /* XCRemoteSwiftPackageReference "GoogleMobileAds" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -200,6 +213,9 @@
 				AC0000000000000000000007 /* VideoStage.swift in Sources */,
 				AC0000000000000000000008 /* VLCEngine.swift in Sources */,
 				AC0000000000000000000009 /* RelayVideoPlugin.swift in Sources */,
+				AC0000000000000000000013 /* RelayAdsPlugin.swift in Sources */,
+				AC0000000000000000000014 /* FullScreenAds.swift in Sources */,
+				AC0000000000000000000015 /* RelayPurchasePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -340,7 +356,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 38SM4E9TRK;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -363,7 +379,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 6;
+				CURRENT_PROJECT_VERSION = 7;
 				DEVELOPMENT_TEAM = 38SM4E9TRK;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
@@ -414,6 +430,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		AC0000000000000000000018 /* XCRemoteSwiftPackageReference "GoogleMobileAds" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = exactVersion;
+				version = 13.13.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -424,6 +451,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = AC0000000000000000000012 /* XCLocalSwiftPackageReference "VLC" */;
 			productName = VLC;
+		};
+		AC0000000000000000000017 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AC0000000000000000000018 /* XCRemoteSwiftPackageReference "GoogleMobileAds" */;
+			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

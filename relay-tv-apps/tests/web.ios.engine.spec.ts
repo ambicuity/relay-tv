@@ -23,6 +23,8 @@ const fakeEngine = (page: Page) => page.evaluate(() => {
 
 for (const [name, url] of [['iPhone', '/ios/index.html'], ['Android', '/mobile/index.html']]) test.describe(`native engine — ${name} layout`, () => {
   test.beforeEach(async ({ page }) => {
+    // Tests share one server, whose account allows a single stream: another page may still hold it (HTTP 406).
+    await page.request.get('/test-provider/stats?connections=20');
     await page.goto(url); await page.waitForFunction(() => !!(window as W).__relayOnboarding && !!(window as W).relayShell?.provider && !!(window as W).__relayLibrary);
     await page.evaluate(async () => { const w = window as W; w.__relayOnboarding.complete('t'); w.__relayLibrary.saveProvider(await w.relayShell.provider.connect({ name: 'X', url: location.origin + '/test-provider', user: 'test-user', pass: 'test-pass' })); });
     await page.reload(); await page.waitForFunction(() => !!(window as W).__relayLive && !!(window as W).__relayPlayer?.design()); await fakeEngine(page);

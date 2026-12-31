@@ -9,11 +9,11 @@ const provider = require('./provider.cjs');
 const storage = require('./storage.cjs');
 const logos = require('./logos.cjs');
 const secrets = require('./secrets.cjs');
-const vpn = require('./vpn.cjs');
+const { isStoreBuild, createFolderAccess, downloadsDir } = require('./store.cjs');
+const vpn = isStoreBuild ? null : require('./vpn.cjs');
 const xmltv = require('./xmltv.cjs');
 const pair = require('./pair.cjs');
 const { createAppDvr } = require('./dvr.cjs');
-const { createDisplayRate } = require('./display-rate.cjs');
 
 // Tests point this at a scratch directory so they never touch the user's playlist or settings.
 if (process.env.RELAY_USER_DATA) app.setPath('userData', process.env.RELAY_USER_DATA);
@@ -88,6 +88,12 @@ async function serveBundle(request) {
   return new Response(res.body, { status: res.status, headers });
 }
 
+function showMainWindow() {
+  const win = BrowserWindow.getAllWindows()[0];
+  if (!win) return createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show();
+}
 function buildMenu() {
   const isMac = process.platform === 'darwin';
   // Deliberately omits roles whose default accelerators the design already
@@ -98,7 +104,15 @@ function buildMenu() {
     ...(isMac ? [{ role: 'appMenu' }] : []),
     { role: 'editMenu' },
     { label: 'View', submenu: viewItems },
-    { label: 'Window', submenu: [{ role: 'zoom' }, ...(isMac ? [{ type: 'separator' }, { role: 'front' }] : [{ role: 'quit' }])] },
+    { label: 'Window', submenu: isMac ? [
+      // No shortcuts here: a menu's ⌘W and ⌘M would run before the design's own (⌘W closes Settings first).
+      { label: 'Minimize', click: (_item, win) => win && win.minimize() },
+      { role: 'zoom' },
+      { label: 'Close', click: (_item, win) => win && win.close() },
+      { type: 'separator' },
+      { label: 'Relay TV', click: showMainWindow },
+      { role: 'front' },
+    ] : [{ role: 'zoom' }, { role: 'quit' }] },
     { role: 'help', submenu: [{ label: 'Show First-Run Setup Again', click: (_item, win) => win && win.webContents.send('relay:onboarding-reset') }] },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -112,7 +126,7 @@ function createWindow() {
     // the design's shortcuts (Ctrl+W / Ctrl+M / Ctrl+Shift+F) drive the window instead.
     ...(isMac ? { titleBarStyle: 'hidden', trafficLightPosition: TRAFFIC_LIGHTS } : { frame: false }),
     show: false, backgroundColor: WINDOW.background, title: 'Relay TV',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), additionalArguments: isStoreBuild ? ['--relay-store'] : [], contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });
   win.setMenuBarVisibility(false);
   win.once('ready-to-show', () => win.show());
@@ -150,10 +164,18 @@ ipcMain.handle('relay:provider', async (_event, op, payload) => {
     case 'switch': if (typeof payload !== 'string' || payload.length > 600) throw new Error('Choose a saved playlist.'); return provider.switchAccount(payload);
     case 'removeSaved': if (typeof payload !== 'string' || payload.length > 600) throw new Error('Choose a saved playlist.'); return provider.removeSavedAccount(payload);
     // After macOS Keychain refused the key: a fresh launch asks again ("Always Allow").
-    case 'relaunch': app.relaunch(); app.quit(); return true;
+    case 'relaunch': if (!isStoreBuild) app.relaunch(); app.quit(); return true; // the sandbox cannot start it again
     default: throw new Error(`relay:provider: unknown op ${String(op)}`);
   }
 });
+// ---- folders the viewer picks; the App Store's sandbox needs their permission kept (desktop/store.cjs) ----
+let folderAccess = null;
+async function pickFolder(sender, title, current) {
+  const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(sender), { title, buttonLabel: 'Use This Folder', defaultPath: current, properties: ['openDirectory', 'createDirectory'], securityScopedBookmarks: isStoreBuild });
+  if (result.canceled || !result.filePaths[0]) return '';
+  if (folderAccess) folderAccess.remember(result.filePaths[0], (result.bookmarks || [])[0]);
+  return result.filePaths[0];
+}
 ipcMain.handle('relay:catalog', async () => {
   const catalog = await provider.getCatalog();
   return catalog || (provider.credentialState() === 'locked' ? { locked: true, playlist: provider.lockedPlaylist() } : null);
@@ -166,11 +188,8 @@ ipcMain.handle('relay:media-url', (_event, kind, id, ext) => provider.streamUrlF
 ipcMain.handle('relay:media-release', () => { playbackActive = false; return provider.playerClosed(); });
 ipcMain.handle('relay:downloads', async (event, op, payload) => {
   if (op === 'chooseFolder') {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const current = (await provider.downloadsOp('list')).folder;
-    const result = await dialog.showOpenDialog(win, { title: 'Choose a download folder', buttonLabel: 'Use This Folder', defaultPath: current, properties: ['openDirectory', 'createDirectory'] });
-    if (result.canceled || !result.filePaths[0]) return provider.downloadsOp('list');
-    return provider.downloadsOp('setFolder', result.filePaths[0]);
+    const dir = await pickFolder(event.sender, 'Choose a download folder', (await provider.downloadsOp('list')).folder);
+    return dir ? provider.downloadsOp('setFolder', dir) : provider.downloadsOp('list');
   }
   if (op === 'reveal') { const file = String(payload || ''); if (path.isAbsolute(file) && fs.existsSync(file)) shell.showItemInFolder(file); return null; }
   if (op === 'openFolder') { const dir = (await provider.downloadsOp('list')).folder; fs.mkdirSync(dir, { recursive: true }); await shell.openPath(dir); return null; }
@@ -187,6 +206,7 @@ ipcMain.handle('relay:pair', (_event, host, port, code, bundle) => pair.send(hos
 ipcMain.handle('relay:secrets', (_event, op, slot, value) => op === 'set' ? secrets.set(slot, value) : secrets.get(slot));
 // VPN tunnel bridge (desktop/vpn.cjs): the renderer asks, the main process holds the keys.
 ipcMain.handle('relay:vpn', (_event, op, arg) => {
+  if (!vpn) throw new Error('This version has no VPN. Use your provider’s app.');
   if (op === 'rank') return vpn.rank(typeof arg === 'string' ? arg.slice(0, 40) : '');
   if (op === 'connect') return vpn.connect();
   if (op === 'disconnect') return vpn.disconnect();
@@ -203,7 +223,7 @@ function startDvr() {
   const { powerSaveBlocker } = require('electron');
   dvr = createAppDvr({
     userData: app.getPath('userData'),
-    defaultDir: path.join(app.getPath('videos'), 'Relay TV Recordings'),
+    defaultDir: path.join(isStoreBuild ? downloadsDir(app) : app.getPath('videos'), 'Relay TV Recordings'), // the sandbox opens Downloads, not Movies
     provider,
     isPlaybackActive: () => playbackActive,
     onChange: (snapshot) => {
@@ -226,9 +246,8 @@ const DVR_OPS = {
 ipcMain.handle('relay:dvr', async (event, op, payload) => {
   if (!dvr) throw new Error('Recording is not ready yet.');
   if (op === 'chooseFolder') {
-    const win = BrowserWindow.fromWebContents(event.sender);
-    const result = await dialog.showOpenDialog(win, { title: 'Choose a recordings folder', buttonLabel: 'Use This Folder', defaultPath: dvr.folder, properties: ['openDirectory', 'createDirectory'] });
-    if (!result.canceled && result.filePaths[0]) await dvr.setFolder(result.filePaths[0]);
+    const dir = await pickFolder(event.sender, 'Choose a recordings folder', dvr.folder);
+    if (dir) await dvr.setFolder(dir);
     return DVR_OPS.folder();
   }
   if (typeof op !== 'string' || !Object.prototype.hasOwnProperty.call(DVR_OPS, op)) throw new Error(`relay:dvr: unknown op ${String(op)}`);
@@ -243,10 +262,10 @@ ipcMain.handle('relay:window', (event, action) => {
 });
 
 // The screen the window fills; its rate is only ever changed in full screen.
-const displayRate = createDisplayRate();
+const displayRate = isStoreBuild ? { release() {} } : require('./display-rate.cjs').createDisplayRate();
 ipcMain.handle('relay:display', (event, action, mode) => {
   const win = BrowserWindow.fromWebContents(event.sender);
-  if (action === 'reset') return displayRate.release();
+  if (action === 'reset' || isStoreBuild) return displayRate.release();
   if (!win || !win.isFullScreen()) return action === 'modes' ? { current: null, modes: [] } : Promise.reject(new Error('Only in full screen.'));
   const { screen } = require('electron');
   const display = screen.getDisplayMatching(win.getBounds());
@@ -266,6 +285,7 @@ app.whenReady().then(() => {
   });
   nativeTheme.themeSource = 'system';
   protocol.handle(APP_SCHEME, serveBundle);
+  if (isStoreBuild) { folderAccess = createFolderAccess({ file: path.join(app.getPath('userData'), 'folders.json'), app }); folderAccess.restore(); }
   startDvr();
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   buildMenu();

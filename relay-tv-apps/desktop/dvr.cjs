@@ -6,13 +6,14 @@
 // is retried after the account's connection slot clears. Free space and a user quota are checked
 // before and during each capture. State (folder, quota, timers, recordings) persists as JSON.
 'use strict';
-const { spawn } = require('node:child_process');
 const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const { Readable } = require('node:stream');
 const media = require('./media.cjs');
+const { spawnTool } = require('./tool-process.cjs');
+const { isStoreBuild } = require('./store.cjs');
 const { safeName } = require('./downloads.cjs');
 const { isVideoFile } = require('./m3u-source.cjs');
 
@@ -122,7 +123,7 @@ function captureArgs(url) {
  */
 function ffmpegCapture(ffmpegPath) {
   return ({ url, file, onBytes, onExit }) => {
-    const child = spawn(ffmpegPath, captureArgs(url), { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawnTool(ffmpegPath, captureArgs(url));
     const out = fs.createWriteStream(file, { flags: 'a' });
     const errors = [];
     let bytes = 0, writeError = null, exited = false, closed = false;
@@ -145,9 +146,9 @@ function ffmpegCapture(ffmpegPath) {
     };
   };
 }
-function runTool(bin, args, timeoutMs) {
+function runTool(bin, args, timeoutMs, options) {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawnTool(bin, args, options);
     const out = [], err = [];
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
     child.stdout.on('data', (d) => out.push(d));
@@ -173,7 +174,9 @@ function ffmpegFinalize(ffmpegPath, ffprobePath) {
     }
     const mp4 = tsFile.replace(/\.ts$/i, '') + '.mp4';
     const part = mp4 + '.part';
-    await runTool(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-fflags', '+genpts', '-i', tsFile, '-map', '0:v?', '-map', '0:a?', '-c:v', 'copy', ...audio, '-movflags', '+faststart', '-f', 'mp4', part], 30 * 60_000);
+    // Moving the index to the front opens the file a second time, by name: not possible for a handed-over file.
+    const faststart = isStoreBuild ? [] : ['-movflags', '+faststart'];
+    await runTool(ffmpegPath, ['-hide_banner', '-loglevel', 'error', '-y', '-fflags', '+genpts', '-i', tsFile, '-map', '0:v?', '-map', '0:a?', '-c:v', 'copy', ...audio, ...faststart, '-f', 'mp4', part], 30 * 60_000, { hasOutput: true });
     await fsp.rename(part, mp4);
     await fsp.rm(tsFile, { force: true });
     return mp4;
@@ -199,8 +202,8 @@ function createDvrEngine(options) {
   const connection = options.connection || (async () => ({ maxConnections: 1, playbackActive: false }));
   const waitForSlot = options.waitForSlot || (async () => {});
   const freeBytes = options.freeBytes || defaultFreeBytes;
-  const capture = options.capture || ffmpegCapture(options.ffmpegPath || require('ffmpeg-static'));
-  const finalize = options.finalize || ffmpegFinalize(options.ffmpegPath || require('ffmpeg-static'), options.ffprobePath || require('ffprobe-static').path);
+  const capture = options.capture || ffmpegCapture(options.ffmpegPath || media.ffmpegPath);
+  const finalize = options.finalize || ffmpegFinalize(options.ffmpegPath || media.ffmpegPath, options.ffprobePath || media.ffprobePath);
   let folder = defaultDir, quotaBytes = cfg.quotaBytes, timers = [], items = [], dismissed = [];
   let closed = false, ticking = false, notifyTimer = null, interval = null;
   const active = new Map(); // id -> { handle, stopping, reason, lastSpaceCheck }

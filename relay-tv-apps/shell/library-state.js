@@ -180,7 +180,7 @@
         clearInterval(timer); applySaved(root);
         var shell = window.relayShell;
         if (window.__relayCatalogLocked && typeof root.confirm === 'function' && shell && shell.provider && shell.provider.relaunch) {
-          root.confirm('Allow Keychain access', window.__relayCatalogError, 'Relaunch', function () { shell.provider.relaunch(); });
+          root.confirm('Allow Keychain access', window.__relayCatalogError, shell.isStoreBuild ? 'Quit' : 'Relaunch', function () { shell.provider.relaunch(); });
         } else if (window.__relayCatalogError && typeof root.confirm === 'function') root.confirm('Reconnect your playlist', window.__relayCatalogError, 'OK', function () {});
       } else if (tries > 200) clearInterval(timer);
     }, 50);

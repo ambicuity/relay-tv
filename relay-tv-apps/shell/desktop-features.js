@@ -5,6 +5,7 @@
   var isTv = !!window.__relayPinWindow;
   var DEVICE = isTv ? 'this TV' : 'this Mac';
   if (!isTv && !(window.relayShell && window.relayShell.kind === 'electron')) return;
+  var isStore = !!(window.relayShell && window.relayShell.isStoreBuild); // the Mac App Store version has no VPN
   var shell = { get kind() { return window.relayShell && window.relayShell.kind; }, get provider() { return window.relayShell.provider; } };
 
   function install(root) {
@@ -16,7 +17,7 @@
     var connection = null, connectionError = '', connectionPending = false;
     var icon = function (name) { return new URL('vendor/lucide/icons/' + name + '.svg', document.baseURI).href; };
     function explain(title, message) { root.confirm(title, message, 'OK', function () {}); }
-    function unavailable(feature) { explain(feature + ' unavailable', feature + ' is not implemented in this build. No connection, transfer or recording has been started.'); }
+    function unavailable(feature) { explain(feature + ' unavailable', feature + ' is not part of this app.'); }
     function page(title, parent, groups) { return { title: title, parent: parent, groups: groups }; }
     function info(label, hint) { return { label: label, hint: hint }; }
     function link(label, name, action, hint, value) { return { label: label, hint: hint, value: value, icon: icon(name), isLink: true, click: action, hover: 'background:rgba(255,255,255,.04);' }; }
@@ -52,7 +53,7 @@
     var ACCOUNT_TTL_MS = 60000;
     function loadAccount(force) {
       if (account.pending || (!force && Date.now() - account.at < ACCOUNT_TTL_MS)) return;
-      if (!shell.provider.account) { account.error = 'Account details are not available in this build.'; return; }
+      if (!shell.provider.account) { account.error = 'Account details are not available.'; return; }
       account.pending = true;
       Promise.resolve().then(function () { return shell.provider.account(); }).then(function (data) { account.data = data; account.error = ''; })
         .catch(function (err) { account.error = err && err.message || 'Account details could not be loaded.'; })
@@ -280,22 +281,24 @@
           { rows: [link('Refresh playlist now', 'refresh-cw', refresh), link('Refresh account details', 'rotate-cw', function () { loadAccount(true); })] }
         ]));
       }
+      // Pages of the design that Relay fills elsewhere (shell/dvr-ui.js, shell/settings-extras.js) or does not have.
       var unavailablePages = {
-        'Manage categories': ['Playlists', 'Category hiding and parental access controls are not supported in this build. All provider categories remain available.'],
-        'DVR server': ['Manage EPG', 'Recording and DVR are not implemented in this build. Relay does not discover or connect to recording servers.'],
-        'Logs': ['General', 'An in-app diagnostic log viewer is not available in this build.']
+        'Manage categories': ['Playlists', 'Every category from your provider is shown.'],
+        'DVR server': ['Manage EPG', 'Recordings could not be loaded. Restart Relay TV and try again.'],
+        'Logs': ['General', 'The error log could not be loaded. Restart Relay TV and try again.']
       };
       if (sub === 'Watch tracking') return normalized(page('Trakt', 'Network', traktGroups()));
-      if (unavailablePages[sub]) return normalized(page(sub, unavailablePages[sub][0], [{ rows: [info('Unavailable in this build', unavailablePages[sub][1])] }]));
+      if (unavailablePages[sub]) return normalized(page(sub, unavailablePages[sub][0], [{ rows: [info(sub, unavailablePages[sub][1])] }]));
       if (sub === 'Help') return normalized(page('Help', 'Support', [
-        { title: 'Connect a provider', rows: [info('Add Playlist', 'Use your provider’s Xtream server, username and password, or its get.php account link. Plain M3U files are not supported.')] },
+        { title: 'Connect a provider', rows: [info('Add Playlist', 'Use your provider’s Xtream server, username and password, or its get.php account link. An M3U link works too.')] },
         { title: 'Watch and browse', rows: [info('Live TV, Movies and Series', 'Choose a category or search, then open a channel or title. Right-click items to manage favorites and watchlist.'), info('Player controls', 'Move the pointer over the player to reveal playback controls. Audio and subtitles depend on the stream.')] },
         { title: 'TV Guide', rows: [info('Provider guide data', 'Guide coverage depends on the provider. Refresh the playlist from Playlists or Manage EPG. A channel without listings shows No guide data.')] },
-        { title: 'Troubleshooting', rows: [info('A stream will not play', 'Check your connection and provider account, turn off Simulate offline in General, then retry another channel or refresh the playlist.'), info('VPN', window.__relayVpn && window.__relayVpn.available() ? 'Set it up in Settings ▸ Network ▸ VPN. While connected, all of the device’s traffic uses the VPN.' : (isTv ? 'Use a VPN app on the TV. Relay follows the TV’s network connection.' : 'Use a VPN app or macOS System Settings. Relay follows your Mac’s network connection.')), info('Offline playback and recording', 'Downloads, DVR and recording are unavailable in this build.')] }
+        { title: 'Troubleshooting', rows: [info('A stream will not play', 'Check your connection and provider account, turn off Simulate offline in General, then retry another channel or refresh the playlist.')].concat(isStore ? [] : [info('VPN', window.__relayVpn && window.__relayVpn.available() ? 'Set it up in Settings ▸ Network ▸ VPN. While connected, all of the device’s traffic uses the VPN.' : (isTv ? 'Use a VPN app on the TV. Relay follows the TV’s network connection.' : 'Use a VPN app or macOS System Settings. Relay follows your Mac’s network connection.'))], isTv ? [] : [info('Watch offline', 'Right-click a movie or episode and choose Download. Record a channel from the guide while Relay TV is open.')]) }
       ]));
-      if (sub === 'What’s New') return normalized(page(sub, 'Support', [{ title: 'Available in this build', rows: [info('Provider library', 'Xtream account import, browsing, search and provider refresh.'), info('Playback', 'Live TV, movies and series with available audio and subtitle controls.'), info('Local library', 'Favorites, watchlist and interface preferences are stored on ' + DEVICE + '.')] }]));
+      if (sub === 'What’s New') return normalized(page(sub, 'Support', [{ title: 'In this version', rows: [info('Provider library', 'Xtream accounts and M3U links, browsing, search and provider refresh.'), info('Playback', 'Live TV, movies and series with available audio and subtitle controls.'), info('Local library', 'Favorites, watchlist and interface preferences are stored on ' + DEVICE + '.')] }]));
       if (sub === 'Acknowledgements') return normalized(page(sub, 'Support', [{ footer: 'The app bundle includes license files for its packaged dependencies. No third-party license grants rights to provider content.', rows: [info('Electron and Chromium', 'Desktop application runtime.'), info('FFmpeg', 'Media playback and stream processing.'), info('Lucide', 'Application icons.')] }]));
-      if (sub === 'Terms and Conditions') return normalized(page(sub, 'Support', [{ rows: [info('Your provider content', 'Relay is a media player. It does not supply content. You are responsible for your provider account and permission to watch its content.'), info('Local data', 'Provider credentials and catalog are stored on ' + DEVICE + '. Playback contacts your provider; online subtitle requests contact OpenSubtitles when you use that service.'), info('Privacy policy and terms', 'No published policy or terms page is configured in this build.')] }]));
+      var privacyUrl = (window.__relayConfig || {}).privacyUrl;
+      if (sub === 'Terms and Conditions') return normalized(page(sub, 'Support', [{ rows: [info('Your provider content', 'Relay is a media player. It does not supply content. You are responsible for your provider account and permission to watch its content.'), info('Local data', 'Provider credentials and catalog are stored on ' + DEVICE + '. Playback contacts your provider; online subtitle requests contact OpenSubtitles when you use that service.')].concat(privacyUrl ? [link('Privacy policy', 'shield', function () { window.open(privacyUrl, '_blank'); })] : []) }]));
       if (sub === 'VPN setup') return normalized(page('VPN providers', 'Network', vpnSetupGroups()));
       if (sub === 'VPN provider') return normalized(page((window.__relayVpnUI && window.__relayVpnUI.selected() || { label: 'VPN' }).label, 'VPN providers', vpnProviderGroups()));
       if (sub === 'VPN location') return normalized(page('VPN location', 'Network', vpnLocationGroups()));
@@ -312,7 +315,7 @@
         data.groups = data.groups.map(function (group, gi) {
           var acct = window.__relayAccount && window.__relayAccount.get();
           if (gi === 0 && lib) return Object.assign({}, group, { rows: group.rows.map(function (row) { return Object.assign({}, row, { hint: acct && acct.problem ? (acct.trial ? 'Trial expired' : acct.status || 'Expired') + ' · ' + lib.countsLine : lib.countsLine }); }) });
-          if (group.title === 'Content') return { title: 'Library', footer: 'Category hiding and parental controls are not available in this build; every provider category stays visible.', rows: libraryRows() };
+          if (group.title === 'Content') return { title: 'Library', footer: 'Every category from your provider is shown.', rows: libraryRows() };
           if (group.title === 'Danger zone') return group;
           return Object.assign({}, group, { rows: group.rows.filter(function (row) { return row.label !== 'Refresh automatically'; }).map(function (row) { return row.label === 'Connection' ? Object.assign({}, row, { click: openConnection, value: server }) : row; }) });
         });
@@ -326,10 +329,10 @@
       if (s.tab === 'guide') data.groups = [
         { title: 'Provider guide', footer: 'Guide data is supplied by your connected provider. Availability varies by channel.', rows: [link('Refresh playlist and guide', 'refresh-cw', refresh), link('Clear TV Guide cache', 'trash-2', function () { if (window.__relayStorage) window.__relayStorage.clear(root, 'guide'); }, '', window.__relayStorage ? window.__relayStorage.sizes.guide : '—')] },
         xmltvGroup(),
-        { title: 'Recordings', rows: [link('DVR server', 'server', function () { root.ssub('DVR server'); }, 'Unavailable in this build')] }
+        { title: 'Recordings', rows: [link('DVR server', 'server', function () { root.ssub('DVR server'); }, '')] }
       ];
-      if (s.tab === 'backup') data.groups = [{ rows: [info('Cloud backup unavailable', 'Cloud backup, sharing and cross-device sync are not implemented in this build.'), info('Stored on ' + DEVICE + '', 'Your connected provider and library preferences are saved locally. This is not a cloud backup.')] }];
-      if (s.tab === 'network') data.groups = [vpnGroup(), vpnAutomationGroup(), integrationsGroup()].filter(Boolean);
+      if (s.tab === 'backup') data.groups = [{ rows: [info('Stored on ' + DEVICE + '', 'Your connected provider and library preferences are saved locally. This is not a cloud backup.')] }];
+      if (s.tab === 'network') data.groups = (isStore ? [] : [vpnGroup(), vpnAutomationGroup()]).concat([integrationsGroup()]).filter(Boolean);
       if (s.tab === 'support') data.groups = [{ rows: [link('Help', 'circle-help', function () { root.ssub('Help'); }), link('What’s New', 'newspaper', function () { root.ssub('What’s New'); }), link('Acknowledgements', 'book-marked', function () { root.ssub('Acknowledgements'); }), link('Terms and Conditions', 'scroll-text', function () { root.ssub('Terms and Conditions'); }), link('Keyboard Shortcuts', 'keyboard', function () { root.setState({ settings: false, sheet: 'keys', focus: 'main' }); })] }];
       return normalized(data);
     };

@@ -28,7 +28,7 @@ function fixture(options = {}) {
     return child;
   }
   const module = { exports: {} };
-  vm.runInNewContext(source, { require: (id) => id === 'node:child_process' ? { spawn } : id === 'ffmpeg-static' ? '/bin/ffmpeg' : id === 'ffprobe-static' ? { path: '/bin/ffprobe' } : require(id), module, console, Buffer, Promise, setTimeout, clearTimeout, Map, JSON, process }, { filename: 'media.cjs' });
+  vm.runInNewContext(source, { require: (id) => id === './tool-process.cjs' ? { spawnTool: spawn } : id === 'ffmpeg-static' ? '/bin/ffmpeg' : id === 'ffprobe-static' ? { path: '/bin/ffprobe' } : require(id), module, console, Buffer, Promise, setTimeout, clearTimeout, Map, JSON, process, __dirname }, { filename: 'media.cjs' });
   return { media: module.exports, spawned };
 }
 

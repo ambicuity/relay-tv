@@ -20,6 +20,7 @@ relay-tv-apps/dist-tv/
 relay-tv-apps/test-results/
 relay-tv-apps/playwright-report/
 relay-tv-apps/desktop/dist/
+relay-tv-apps/desktop/dist-mas/
 relay-tv-apps/desktop/build/
 relay-tv-apps/desktop/www/
 relay-tv-apps/desktop/manual-fix/

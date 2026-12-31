@@ -2,13 +2,16 @@
 // `plan` decides whether Chromium can play it as-is, and ffmpeg remuxes/transcodes through a pipe
 // when it cannot (unsupported audio such as AC3/E-AC3/DTS, a chosen audio track, or MPEG-2 video).
 'use strict';
-const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { PassThrough } = require('node:stream');
-const ffmpegPath = require('ffmpeg-static');
-const ffprobePath = require('ffprobe-static').path;
+const { spawnTool } = require('./tool-process.cjs');
+// The Mac App Store version brings its own tools (packaging/media-binaries.cjs).
+const STORE_TOOLS = path.join(__dirname, 'media');
+const isBundled = fs.existsSync(path.join(STORE_TOOLS, 'ffmpeg'));
+const ffmpegPath = isBundled ? path.join(STORE_TOOLS, 'ffmpeg') : require('ffmpeg-static');
+const ffprobePath = isBundled ? path.join(STORE_TOOLS, 'ffprobe') : require('ffprobe-static').path;
 
 const USER_AGENT = 'RelayTV/2.0 (Macintosh)';
 const PROBE_TIMEOUT_MS = 25_000;
@@ -20,7 +23,7 @@ const LANGUAGE_NAMES = { eng: 'English', en: 'English', fra: 'Français', fre: '
 
 function run(bin, args, { signal, timeout } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawnTool(bin, args);
     const out = [], err = [];
     const timer = timeout ? setTimeout(() => { child.kill(); reject(new Error('The media probe timed out.')); }, timeout) : null;
     const onAbort = () => child.kill();
@@ -195,9 +198,11 @@ function decide(info, tracks, chosen, deinterlace) {
   return { mode: 'direct', audio: 0 };
 }
 
+/** ffmpeg stops at internet options when the input is a downloaded file. */
+function inputOptions(url, options) { return /^https?:/i.test(url) ? ['-user_agent', USER_AGENT, '-rw_timeout', '20000000', ...options] : []; }
 function ffmpegArgs(url, decision, { kind, start } = {}) {
   const live = kind === 'live';
-  const args = ['-hide_banner', '-loglevel', 'error', '-user_agent', USER_AGENT, '-rw_timeout', '20000000', '-reconnect', '1', '-reconnect_streamed', '1'];
+  const args = ['-hide_banner', '-loglevel', 'error', ...inputOptions(url, ['-reconnect', '1', '-reconnect_streamed', '1'])];
   if (!live && Number(start) > 0) args.push('-ss', String(Number(start)));
   args.push('-i', url, '-map', `0:v:${Number(decision.video) || 0}`, '-map', `0:a:${decision.audio || 0}`, '-sn', '-dn');
   if (decision.mode === 'transcode') {
@@ -216,18 +221,18 @@ function ffmpegArgs(url, decision, { kind, start } = {}) {
 function subtitleArgs(url, index) {
   // Some containers leave subtitle durations open-ended. Close each decoded
   // subtitle at the next one's start so earlier dialogue does not accumulate.
-  return ['-hide_banner', '-loglevel', 'error', '-user_agent', USER_AGENT, '-rw_timeout', '20000000', '-fix_sub_duration', '-i', url, '-map', `0:s:${Number(index) || 0}`, '-f', 'webvtt', 'pipe:1'];
+  return ['-hide_banner', '-loglevel', 'error', ...inputOptions(url, []), '-fix_sub_duration', '-i', url, '-map', `0:s:${Number(index) || 0}`, '-f', 'webvtt', 'pipe:1'];
 }
 // Streams one subtitle track as WebVTT text (the whole file is read; text tracks are small).
 function openSubtitles(url, index, { signal } = {}) {
-  const child = spawn(ffmpegPath, subtitleArgs(url, index), { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawnTool(ffmpegPath, subtitleArgs(url, index));
   const stop = () => { if (!child.killed) child.kill('SIGKILL'); };
   if (signal) { if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true }); }
   child.stdout.on('close', stop);
   return child.stdout;
 }
 function open(url, decision, { kind, start, signal } = {}) {
-  const child = spawn(ffmpegPath, ffmpegArgs(url, decision, { kind, start }), { stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawnTool(ffmpegPath, ffmpegArgs(url, decision, { kind, start }));
   const errors = [];
   child.stderr.on('data', (d) => { errors.push(String(d)); if (errors.length > 20) errors.shift(); });
   child.on('close', (code) => { if (code && code !== 255) console.warn('[media] ffmpeg exited', code, errors.join('').slice(-400)); });
@@ -237,4 +242,4 @@ function open(url, decision, { kind, start, signal } = {}) {
   return child.stdout;
 }
 
-module.exports = { probe, cachedProbe, teeProbe, parseProbe, probeArgs, plan, ffmpegArgs, open, subtitleArgs, openSubtitles, NATIVE_AUDIO, NATIVE_VIDEO, TEXT_SUBTITLES, USER_AGENT };
+module.exports = { probe, cachedProbe, teeProbe, parseProbe, probeArgs, plan, ffmpegArgs, open, subtitleArgs, openSubtitles, NATIVE_AUDIO, NATIVE_VIDEO, TEXT_SUBTITLES, USER_AGENT, ffmpegPath, ffprobePath };

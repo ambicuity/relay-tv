@@ -1,8 +1,11 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
+// The Mac App Store version cannot change the refresh rate or start a VPN (desktop/store.cjs).
+const isStoreBuild = process.argv.includes('--relay-store');
 const WINDOW_ACTIONS = ['close', 'minimize', 'toggleFullScreen', 'zoom'];
 contextBridge.exposeInMainWorld('relayShell', Object.freeze({
   kind: 'electron',
+  isStoreBuild,
   platform: process.platform,
   versions: Object.freeze({ electron: process.versions.electron, chrome: process.versions.chrome }),
   // The design's own window controls/shortcuts drive the real OS window through these.
@@ -12,11 +15,11 @@ contextBridge.exposeInMainWorld('relayShell', Object.freeze({
     onFullScreen: (handler) => { ipcRenderer.on('relay:fullscreen', (_e, on) => handler(!!on)); },
   }),
   // The screen's refresh rate, in full screen only (shell/frame-rate.js).
-  display: Object.freeze({
+  ...(isStoreBuild ? {} : { display: Object.freeze({
     modes: () => ipcRenderer.invoke('relay:display', 'modes'),
     set: (mode) => ipcRenderer.invoke('relay:display', 'set', Number(mode && mode.id)),
     reset: () => ipcRenderer.invoke('relay:display', 'reset'),
-  }),
+  }) }),
   // Playlist provider (Xtream Codes) and the imported catalog, handled in the main process.
   provider: Object.freeze({
     connect: (cfg) => ipcRenderer.invoke('relay:provider', 'connect', cfg),
@@ -77,13 +80,13 @@ contextBridge.exposeInMainWorld('relayShell', Object.freeze({
   secrets: Object.freeze({ get: (slot) => ipcRenderer.invoke('relay:secrets', 'get', slot), set: (slot, value) => ipcRenderer.invoke('relay:secrets', 'set', slot, value) }),
   // VPN tunnel bridge (desktop/vpn.cjs via relay:vpn): no arguments — the main process reads the
   // saved configuration from protected storage itself, so keys never cross into the renderer.
-  vpn: Object.freeze({
+  ...(isStoreBuild ? {} : { vpn: Object.freeze({
     status: () => ipcRenderer.invoke('relay:vpn', 'status'),
     connect: () => ipcRenderer.invoke('relay:vpn', 'connect'),
     disconnect: () => ipcRenderer.invoke('relay:vpn', 'disconnect'),
     // Fastest servers first for providers with a built-in list: [{ id, ms }] (TCP connect time).
     rank: (providerId) => ipcRenderer.invoke('relay:vpn', 'rank', String(providerId || '')),
-  }),
+  }) }),
   storage: Object.freeze({ sizes: () => ipcRenderer.invoke('relay:storage', 'sizes'), clear: (kind) => ipcRenderer.invoke('relay:storage', 'clear', kind) }),
   onBack: (handler) => { ipcRenderer.on('relay:back', () => handler()); },
   // Help ▸ Show First-Run Setup Again

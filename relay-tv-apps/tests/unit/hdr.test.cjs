@@ -26,7 +26,7 @@ const EXPECTED = { 'Dolby Vision': 'Dolby Vision', 'Dolby Vision (dvhe tag)': 'D
 function mediaModule() {
   const source = fs.readFileSync(path.join(__dirname, '../../desktop/media.cjs'), 'utf8');
   const m = { exports: {} };
-  vm.runInNewContext(source, { require: (id) => (id === 'ffmpeg-static' ? '/bin/ffmpeg' : id === 'ffprobe-static' ? { path: '/bin/ffprobe' } : require(id)), module: m, console, Buffer, Promise, setTimeout, clearTimeout, Map, JSON, process }, { filename: 'media.cjs' });
+  vm.runInNewContext(source, { require: (id) => (id === './tool-process.cjs' ? {} : id === 'ffmpeg-static' ? '/bin/ffmpeg' : id === 'ffprobe-static' ? { path: '/bin/ffprobe' } : require(id)), module: m, console, Buffer, Promise, setTimeout, clearTimeout, Map, JSON, process, __dirname }, { filename: 'media.cjs' });
   return m.exports;
 }
 

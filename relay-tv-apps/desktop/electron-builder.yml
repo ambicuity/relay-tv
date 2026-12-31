@@ -9,6 +9,8 @@ directories:
   buildResources: build
 files:
   - main.cjs
+  - store.cjs
+  - tool-process.cjs
   - preload.cjs
   - provider.cjs
   - storage.cjs

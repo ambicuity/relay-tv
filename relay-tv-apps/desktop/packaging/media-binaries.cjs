@@ -91,11 +91,39 @@ async function install(appDir, platform, arch, getTool = fetchBinary) {
   fs.writeFileSync(path.join(appDir, 'FFMPEG-NOTICE.txt'), notice(SOURCES[`${platform}-${arch}`]));
 }
 
-async function afterPack(context) {
-  const platform = context.electronPlatformName, arch = ARCH_NAMES[context.arch];
-  if (!arch) throw new Error(`Unsupported architecture: ${context.arch}`);
-  const resources = platform === 'darwin' ? path.join(`${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources') : 'resources';
-  await install(path.join(context.appOutDir, resources, 'app'), platform, arch);
+const STORE_NOTICE = `Relay TV runs FFmpeg 9.1 (ffmpeg and ffprobe) as separate programs, built without its GPL parts.
+They are licensed under the GNU Lesser General Public License, version 2.1 or later: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+FFmpeg source code: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+How they were built: https://github.com/ambicuity/relay-tv/blob/main/relay-tv-apps/scripts/build-store-ffmpeg.sh
+`;
+/** The Mac App Store's own tools (scripts/build-store-ffmpeg.sh): its terms rule out the GPL ones. */
+function installStoreTools(appDir, arch, cacheDir = CACHE_DIR) {
+  const target = path.join(appDir, 'media'); fs.mkdirSync(target, { recursive: true });
+  for (const tool of ['ffmpeg', 'ffprobe']) {
+    const file = path.join(cacheDir, `${tool}-mas-${arch}`);
+    if (!fs.existsSync(file)) throw new Error(`${path.basename(file)} is missing: run scripts/build-store-ffmpeg.sh first.`);
+    const data = fs.readFileSync(file);
+    if (data.includes('--enable-gpl') || data.includes('--enable-nonfree')) throw new Error(`${path.basename(file)} has a licence the App Store does not allow.`);
+    fs.writeFileSync(path.join(target, tool), data, { mode: 0o755 });
+  }
+  for (const name of ['ffmpeg-static', 'ffprobe-static']) fs.rmSync(path.join(appDir, 'node_modules', name), { recursive: true, force: true });
+  fs.writeFileSync(path.join(appDir, 'FFMPEG-NOTICE.txt'), STORE_NOTICE);
 }
 
-module.exports = { default: afterPack, binaryTarget, fetchBinary, install, SOURCES };
+/** Electron's reasons to ask for the camera, microphone and Bluetooth: Relay uses none of them on a Mac. */
+const UNUSED_PERMISSIONS = ['NSAudioCaptureUsageDescription', 'NSBluetoothAlwaysUsageDescription', 'NSBluetoothPeripheralUsageDescription', 'NSCameraUsageDescription', 'NSMicrophoneUsageDescription'];
+function removeUnusedPermissions(plist) {
+  const text = fs.readFileSync(plist, 'utf8');
+  fs.writeFileSync(plist, UNUSED_PERMISSIONS.reduce((out, key) => out.replace(new RegExp(`\\s*<key>${key}</key>\\s*<string>[^<]*</string>`), ''), text));
+}
+
+async function afterPack(context) {
+  const platform = context.electronPlatformName, arch = ARCH_NAMES[context.arch];
+  if (platform === 'mas' && !arch) return; // the merged app: both halves already have their tools
+  if (!arch) throw new Error(`Unsupported architecture: ${context.arch}`);
+  const resources = platform !== 'win32' ? path.join(`${context.packager.appInfo.productFilename}.app`, 'Contents', 'Resources') : 'resources';
+  const appDir = path.join(context.appOutDir, resources, 'app');
+  if (platform === 'mas') { installStoreTools(appDir, arch); removeUnusedPermissions(path.join(context.appOutDir, resources, '../Info.plist')); } else await install(appDir, platform, arch);
+}
+
+module.exports = { default: afterPack, binaryTarget, fetchBinary, install, installStoreTools, removeUnusedPermissions, SOURCES };

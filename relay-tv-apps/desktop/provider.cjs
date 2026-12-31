@@ -11,6 +11,7 @@ const media = require('./media.cjs');
 const { createVodCache } = require('./vod-cache.cjs');
 const { createDownloadManager } = require('./downloads.cjs');
 const m3u = require('./m3u-source.cjs');
+const { downloadsDir } = require('./store.cjs');
 const { createVault } = require('./accounts-vault.cjs');
 
 // Some providers reset connections from generic HTTP clients; identify as a player.
@@ -416,7 +417,7 @@ function downloads() {
   if (!downloadManager) {
     downloadManager = createDownloadManager({
       storeFile: path.join(userData(), 'downloads.json'),
-      defaultDir: path.join(app.getPath('downloads'), 'Relay TV'),
+      defaultDir: path.join(downloadsDir(app), 'Relay TV'),
       open: (item, start, signal) => {
         const creds = loadCredentials();
         if (!creds) throw Object.assign(new Error('Connect your playlist to download.'), { permanent: true });

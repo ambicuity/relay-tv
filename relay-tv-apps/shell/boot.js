@@ -21,7 +21,7 @@
     }
     // Locked: the login is intact but macOS Keychain did not release its key, so reconnecting is wrong advice.
     window.__relayCatalogLocked = !!locked;
-    if (locked) window.__relayCatalogError = 'macOS did not let Relay TV open your saved login (Keychain access was not allowed). Choose Relaunch, then click Always Allow when macOS asks. Your playlist and library are still saved.';
+    if (locked) window.__relayCatalogError = 'macOS did not let Relay TV open your saved login (Keychain access was not allowed). ' + (shell.isStoreBuild ? 'Choose Quit, open Relay TV again' : 'Choose Relaunch') + ', then click Always Allow when macOS asks. Your playlist and library are still saved.';
     else if (saved && window.__relayLiveData) window.__relayCatalogError = 'Your saved playlist could not be loaded. Reconnect it using Add Playlist.';
     if (err) console.warn(TAG + ' catalog unavailable', err);
   }

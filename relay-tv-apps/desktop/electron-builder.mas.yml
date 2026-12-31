@@ -1,0 +1,49 @@
+# The Mac App Store version (`npm run build:mas`): one app for Apple silicon and Intel, in Apple's sandbox, on the
+# same App Store page as the iPhone app, hence its identifier. The GitHub version is electron-builder.yml.
+appId: com.relaytv.mobile
+productName: Relay TV
+copyright: Copyright © 2026 Relay TV
+asar: false
+afterPack: packaging/media-binaries.cjs
+directories:
+  output: dist-mas
+  buildResources: build
+files:
+  - main.cjs
+  - store.cjs
+  - tool-process.cjs
+  - preload.cjs
+  - provider.cjs
+  - storage.cjs
+  - media.cjs
+  - vod-cache.cjs
+  - downloads.cjs
+  - dvr.cjs
+  - logos.cjs
+  - secrets.cjs
+  - xmltv.cjs
+  - pair.cjs
+  - m3u-source.cjs
+  - accounts-vault.cjs
+  - package.json
+  - www/**/*
+mac:
+  category: public.app-category.entertainment
+  icon: packaging/icon.png
+  darkModeSupport: true
+  minimumSystemVersion: "12.0"
+  extendInfo:
+    NSLocalNetworkUsageDescription: Relay TV connects to your TV and to media servers on your network to send your playlist and stream.
+    ElectronTeamID: 38SM4E9TRK
+  target:
+    - target: mas
+      arch: [universal]
+mas:
+  hardenedRuntime: false
+  # Only programs need a signature of their own; the app's signature seals every other file.
+  signIgnore:
+    - \.(?:js|cjs|mjs|json|html|css|svg|png|jpe?g|webp|gif|ico|icns|woff2?|ttf|otf|txt|md|map|pak|dat|bin|strings|lproj|plist|ts|wasm|yml|nib)$
+    - /(?:LICENSE|NOTICE|README|CHANGELOG)[^/]*$
+  entitlements: packaging/entitlements.mas.plist
+  entitlementsInherit: packaging/entitlements.mas.inherit.plist
+  provisioningProfile: build/relay-tv-mas.provisionprofile

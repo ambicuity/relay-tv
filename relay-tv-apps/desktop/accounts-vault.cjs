@@ -11,10 +11,12 @@ const MAX_FILE_CONTENT = 40 * 1024 * 1024;
 
 function keyOf(creds) {
   if (!creds) return '';
-  return creds.kind === 'm3u' ? String(creds.host) : 'xtream|' + String(creds.host) + '|' + String(creds.user);
+  if (creds.kind === 'm3u') return String(creds.host);
+  return (creds.kind || 'xtream') + '|' + String(creds.host) + '|' + String(creds.user);
 }
 function displayHost(creds) {
   if (creds.kind === 'm3u') { try { return creds.source ? new URL(creds.source).host : 'Playlist file'; } catch { return 'M3U playlist'; } }
+  if (creds.kind) return creds.serverName || creds.kind;
   try { return new URL(creds.host).host; } catch { return ''; }
 }
 
@@ -38,7 +40,7 @@ function createVault(file, cipher, now = Date.now) {
     if (!key) return null;
     const secret = { ...creds, name: String(name || creds.name || '') };
     if (typeof content === 'string' && content && Buffer.byteLength(content) <= MAX_FILE_CONTENT) secret.content = content;
-    const entry = { key, name: secret.name || 'Playlist', kind: creds.kind === 'm3u' ? 'm3u' : 'xtream', host: displayHost(creds), usedAt: now(), enc: cipher.encrypt(JSON.stringify(secret)) };
+    const entry = { key, name: secret.name || 'Playlist', kind: creds.kind || 'xtream', host: displayHost(creds), usedAt: now(), enc: cipher.encrypt(JSON.stringify(secret)) };
     const rest = read().filter((a) => a.key !== key);
     write([entry].concat(rest).slice(0, MAX_ACCOUNTS));
     return entry.key;

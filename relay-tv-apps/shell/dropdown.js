@@ -7,6 +7,7 @@
 (function () {
   'use strict';
   var SEARCH_FROM = 12; // options before a search field is shown
+  var POPOVER_SEARCH_FROM = 30; // on a phone the keyboard hides a short list
   var GAP = 6, MARGIN = 8, MIN_HEIGHT = 160, MIN_WIDTH = 220, MAX_WIDTH = 380;
   var current = null;
 
@@ -17,7 +18,7 @@
     if (!current) return;
     var c = current; current = null;
     document.removeEventListener('keydown', c.onKey, true);
-    window.removeEventListener('resize', close);
+    window.removeEventListener('resize', c.onResize);
     window.removeEventListener('blur', close);
     if (c.root.parentNode) c.root.parentNode.removeChild(c.root);
     if (c.onClose) c.onClose();
@@ -25,13 +26,13 @@
 
   /**
    * options: [{ label, value?, detail? }] (value defaults to label); current: the selected value.
-   * style: 'menu' (anchored, desktop) or 'sheet' (bottom sheet, phones).
+   * style: 'menu' (anchored, desktop), 'sheet' (bottom sheet, phones) or 'popover' (anchored, with rows sized for a finger).
    */
   function open(config) {
     close();
     var options = (config.options || []).map(function (o) { return typeof o === 'string' ? { label: o, value: o } : Object.assign({ value: o.label }, o); });
-    var sheet = config.style === 'sheet';
-    var root = el('div', 'rd-root ' + (sheet ? 'rd-sheet-mode' : 'rd-menu-mode'));
+    var sheet = config.style === 'sheet', popover = config.style === 'popover';
+    var root = el('div', 'rd-root ' + (sheet ? 'rd-sheet-mode' : 'rd-menu-mode') + (popover ? ' rd-popover-mode' : ''));
     var backdrop = el('div', 'rd-backdrop');
     var panel = el('div', sheet ? 'rd-sheet' : 'rd-menu');
     panel.setAttribute('role', 'dialog');
@@ -39,7 +40,7 @@
     root.appendChild(backdrop); root.appendChild(panel);
     if (sheet && config.title) panel.appendChild(el('div', 'rd-title', config.title));
     var search = null;
-    if (options.length > SEARCH_FROM) {
+    if (options.length > (popover ? POPOVER_SEARCH_FROM : SEARCH_FROM)) {
       search = el('input', 'rd-search');
       search.type = 'search';
       search.placeholder = 'Search ' + options.length + ' ' + (config.noun || 'items') + '…';
@@ -52,7 +53,9 @@
     var empty = el('div', 'rd-empty', 'No matches');
     if (sheet) { var cancel = el('button', 'rd-cancel', 'Cancel'); cancel.type = 'button'; cancel.addEventListener('click', close); panel.appendChild(cancel); }
 
-    var shown = [], active = -1;
+    var shown = [], active = -1, width = window.innerWidth;
+    // On a phone the keyboard changes only the height; turning the phone changes the width.
+    function onResize() { if (!(sheet || popover) || window.innerWidth !== width) close(); }
     function pick(option) { close(); if (config.onPick) config.onPick(option.value, option); }
     function setActive(i, scroll) {
       if (active >= 0 && shown[active]) shown[active].node.classList.remove('rd-active');
@@ -96,19 +99,19 @@
 
     document.body.appendChild(root);
     render('');
-    if (!sheet) place(panel, rectOf(config.anchor), options);
+    if (!sheet) place(panel, rectOf(config.anchor), options, popover ? root.clientHeight : window.innerHeight);
     if (active >= 0) shown[active].node.scrollIntoView({ block: 'center' }); // now that the list has its final height
-    current = { root: root, onKey: onKey, onClose: config.onClose };
+    current = { root: root, onKey: onKey, onClose: config.onClose, onResize: onResize };
     document.addEventListener('keydown', onKey, true);
-    window.addEventListener('resize', close);
-    window.addEventListener('blur', close);
-    if (search && !sheet) search.focus({ preventScroll: true });
+    window.addEventListener('resize', onResize);
+    if (!sheet && !popover) window.addEventListener('blur', close); // on phones an ad or the keyboard takes the focus
+    if (search && !sheet && !popover) search.focus({ preventScroll: true });
     return close;
   }
 
   // Below the anchor when it fits (else above, whichever side has more room), inside the window.
-  function place(panel, r, options) {
-    var vw = window.innerWidth, vh = window.innerHeight;
+  function place(panel, r, options, vh) {
+    var vw = window.innerWidth;
     var longest = options.reduce(function (n, o) { return Math.max(n, String(o.label).length + (o.detail ? String(o.detail).length + 4 : 0)); }, 0);
     var width = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, Math.max(r ? r.width : 0, longest * 7.4 + 64)));
     var below = r ? vh - r.bottom - GAP - MARGIN : vh - 2 * MARGIN;
@@ -122,6 +125,7 @@
     panel.style.maxHeight = height + 'px';
     panel.style.left = left + 'px';
     panel.style.top = Math.max(MARGIN, top) + 'px';
+    if (r) panel.style.transformOrigin = Math.round(r.left + r.width / 2 - left) + 'px ' + (downward ? 'top' : 'bottom');
   }
 
   /**

@@ -444,7 +444,7 @@
       counts: catalog.counts,
       account: catalog.account,
       importedAt: catalog.importedAt,
-      line: `${fmt(catalog.counts.live)} channels · ${fmt(catalog.counts.series)} series · ${fmt(catalog.counts.movies)} movies`
+      line: ['plex', 'jellyfin', 'emby'].includes(catalog.playlist.kind) ? `${fmt(catalog.counts.movies)} movies · ${fmt(catalog.counts.series)} series` : `${fmt(catalog.counts.live)} channels · ${fmt(catalog.counts.series)} series · ${fmt(catalog.counts.movies)} movies`
     };
   }
   const fmt = n => Number(n).toLocaleString('en-US');

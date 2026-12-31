@@ -59,9 +59,10 @@ test('the live player has no Record button, because phones cannot record', () =>
 
 test('an M3U playlist is not described as an Xtream account', () => {
   const page = [{ rows: rows('Name').concat([{ label: 'Type', value: 'Xtream Codes' }]) }, { title: 'Account', rows: rows('Expires', 'Connections') }, { title: 'Library', rows: rows('Movies') }];
-  const out = S.playlistPage(page, { server: 'M3U playlist' });
+  const out = S.playlistPage(page, { typeLabel: 'M3U', server: 'M3U playlist' });
   assert.equal(out.map((g) => g.title || '-').join(), '-,Library');
   assert.equal(out[0].rows[1].value, 'M3U');
+  assert.equal(S.playlistPage(page, { typeLabel: 'Plex', server: 'Attic' })[0].rows[1].value, 'Plex');
   assert.equal(S.playlistPage(page, { server: 'tv.example' }), page);
 });
 

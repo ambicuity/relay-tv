@@ -94,6 +94,7 @@
       playEpisode(c, item, first);
     });
   }
+  function episodeCount(season) { var n = season.episodes ? season.episodes.length : 0; return n ? n + (n === 1 ? ' episode' : ' episodes') : ''; }
   function seriesValues(c, values) {
     var item = currentDetail(c);
     values.seriesStatus = ''; values.seriesRetryVisible = false; values.seriesRetry = function () {};
@@ -112,12 +113,15 @@
     values.seriesRetryVisible = valid && !!st.error;
     values.seriesRetry = function () { loadSeries(c, Object.assign({}, item, { kind: 'series' }), true); };
     values.seasonLabel = season ? season.name || 'Season ' + season.number : 'Seasons';
-    // Phones: the season button opens a list of seasons (the design only cycled to the next one).
-    values.nextSeason = function () {
-      if (!seasons.length) return;
+    // Phones: with several seasons the button opens a list of them (the design only cycled to the next
+    // one); with a single season there is nothing to choose, so its name is plain text.
+    values.manySeasons = seasons.length > 1; values.oneSeason = !values.manySeasons;
+    values.nextSeason = function (e) {
+      if (seasons.length < 2) return;
       var dd = window.__relayDropdown, names = seasons.map(function (s) { return s.name || 'Season ' + s.number; });
-      if (!dd || seasons.length < 2) return c.setState({ season: (index + 1) % seasons.length });
-      dd.open({ style: 'sheet', title: item.title || 'Seasons', options: names.map(function (n, i) { return { label: n, value: i, detail: seasons[i].episodes ? seasons[i].episodes.length + ' episodes' : '' }; }), current: index, noun: 'seasons', onPick: function (i) { c.setState({ season: i }); } });
+      var pill = e && e.currentTarget, row = pill && pill.parentNode && pill.parentNode.nextElementSibling;
+      if (!dd) return c.setState({ season: (index + 1) % seasons.length });
+      dd.open({ style: pill ? 'popover' : 'sheet', anchor: pill, title: 'Seasons', options: names.map(function (n, i) { return { label: n, value: i, detail: episodeCount(seasons[i]) }; }), current: index, noun: 'seasons', onPick: function (i) { c.setState({ season: i }); if (row) row.scrollLeft = 0; } });
     };
     values.seasonPopup = { label: values.seasonLabel, open: function (e) {
       if (!seasons.length) return;

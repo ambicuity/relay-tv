@@ -75,7 +75,7 @@ function upstreamUrl(catalog, kind, idWithExt) {
 }
 /** The account summary the Settings ▸ Playlists page shows for an M3U playlist. */
 function accountSummary(catalog) {
-  return { status: 'Active', message: 'M3U playlist · ' + ((catalog && catalog.counts && catalog.counts.live) || 0) + ' channels', trial: false, expires: null, created: null, activeConnections: 0, maxConnections: 0, formats: [], server: 'M3U playlist', timezone: '' };
+  return { status: 'Active', typeLabel: 'M3U', message: 'M3U playlist · ' + ((catalog && catalog.counts && catalog.counts.live) || 0) + ' channels', trial: false, expires: null, created: null, activeConnections: 0, maxConnections: 0, formats: [], server: 'M3U playlist', timezone: '' };
 }
 
 module.exports = { isPlainM3u, isM3uCreds, load, upstreamUrl, isVideoFile, accountSummary, readSource, MAX_BYTES, KIND };

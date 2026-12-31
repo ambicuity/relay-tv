@@ -30,7 +30,7 @@ function fixture(t, fetchOverride, timers = {}) {
   const reads = [];
   const realRead = fileSystem.readFileSync;
   fileSystem.readFileSync = (file, ...rest) => { reads.push(String(file)); return realRead(file, ...rest); };
-  const globals = { Buffer, URL, Response, Headers, AbortController, console, setTimeout, clearTimeout, atob, TextDecoder, TextEncoder, Uint8Array, Date, Map, Set, Promise, ...timers };
+  const globals = { process, Buffer, URL, Response, Headers, AbortController, console, setTimeout, clearTimeout, atob, TextDecoder, TextEncoder, Uint8Array, Date, Map, Set, Promise, ...timers };
   const load = (file, filename) => { const m = { exports: {} }; vm.runInNewContext(fs.readFileSync(file, 'utf8'), { ...globals, module: m, require: resolve }, { filename }); return m.exports; };
   const resolve = (id) => id === 'electron' ? electron : id === 'node:fs' ? fileSystem
     : id === './media.cjs' ? { probe: async () => { throw new Error('no media engine in this fixture'); }, cachedProbe: () => null, teeProbe: (body) => ({ stream: body, info: Promise.reject(new Error('no media engine in this fixture')) }), plan: () => ({ mode: 'direct', audio: 0 }), open: () => { throw new Error('unused'); } }
@@ -315,7 +315,7 @@ function mediaFixture(t, info, overrides = {}) {
   const base = fixture(t, undefined, {});
   // Re-load the provider with the media module injected so the proxy can use it.
   const module = { exports: {} };
-  const globals = { Buffer, URL, Response, Headers, AbortController, console, setTimeout, clearTimeout, atob, TextDecoder, TextEncoder, Uint8Array, Date, Map, Set, Promise, ReadableStream };
+  const globals = { process, Buffer, URL, Response, Headers, AbortController, console, setTimeout, clearTimeout, atob, TextDecoder, TextEncoder, Uint8Array, Date, Map, Set, Promise, ReadableStream };
   const load = (file, filename) => { const m = { exports: {} }; vm.runInNewContext(fs.readFileSync(file, 'utf8'), { ...globals, module: m, require: resolve }, { filename }); return m.exports; };
   const resolve = (id) => id === 'electron' ? base.electron : id === 'node:fs' ? base.fileSystem : id === './media.cjs' ? media
     : /provider-client\.js$/.test(id) ? load(path.join(__dirname, '../../shell/provider-client.js'), 'provider-client.js')

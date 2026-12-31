@@ -31,7 +31,7 @@
 
   function cleanKind(kind) {
     var k = String(kind || 'xtream').trim().toLowerCase();
-    if (k !== 'xtream' && k !== 'm3u') fail('Unknown playlist kind.');
+    if (['xtream', 'm3u', 'plex', 'jellyfin', 'emby'].indexOf(k) < 0) fail('Unknown playlist kind.');
     return k;
   }
 

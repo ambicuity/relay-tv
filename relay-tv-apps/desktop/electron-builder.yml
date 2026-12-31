@@ -28,6 +28,7 @@ files:
   - xmltv.cjs
   - pair.cjs
   - m3u-source.cjs
+  - media-source.cjs
   - accounts-vault.cjs
   - package.json
   - www/**/*

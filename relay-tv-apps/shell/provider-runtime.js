@@ -1,6 +1,6 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./provider-client.js'), require('./provider-store.js'));else {
-    const api = factory(root.RelayProviderClient, root.RelayProviderStore);
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./provider-client.js'), require('./provider-store.js'), require('./media-server.js'));else {
+    const api = factory(root.RelayProviderClient, root.RelayProviderStore, root.RelayMediaServer);
     root.RelayProviderRuntime = api;
     if (!root.relayShell) {
       try {
@@ -10,7 +10,7 @@
       } catch {/* storage errors are surfaced by provider operations */}
     }
   }
-})(typeof globalThis !== 'undefined' ? globalThis : this, function (clientLib, storeLib) {
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (clientLib, storeLib, mediaLib) {
   'use strict';
 
   // randomUUID exists only in secure contexts and recent WebViews; any unique id serves here.
@@ -26,6 +26,7 @@
   function savedLibraryId(input) { const id = input && input.libraryId; return typeof id === 'string' && /^[\w-]{8,64}$/.test(id) ? id : ''; }
   // Series details are re-read after this long so newly released episodes show up.
   const SERIES_TTL_MS = 10 * 60 * 1000;
+  const LOCATE_WAIT_MS = 5000; // Plex's own relay is only tried after 2.5 s
   function createRuntime(options = {}) {
     const win = options.window || globalThis;
     const cap = win.Capacitor;
@@ -70,6 +71,26 @@
     // the same catalog shape; each channel keeps its own stream URL.
     const M3U_MAX_BYTES = 40 * 1024 * 1024;
     const isM3u = creds => !!creds && creds.kind === 'm3u';
+    // Plex, Jellyfin and Emby (shell/media-server.js).
+    if (win.addEventListener) win.addEventListener('online', () => { if (account && isMedia(account.credentials)) { media.recheck(); locate(); } });
+    const isMedia = creds => !!creds && mediaLib.isKind(creds.kind || creds.type);
+    const media = options.media || mediaLib.createClient({ plexAccount: win.__relayPlexAccount, send: native ? request => mediaLib.nativeSend(plugin('CapacitorHttp'))(request) : mediaLib.fetchSend((url, init) => win.fetch(url, init)) });
+    const refs = () => account.catalog.refs;
+    /** Keeps the files of episodes newer than the import, so they also play after a restart. */
+    let saving = Promise.resolve();
+    function rememberRefs(more) {
+      const merged = mediaLib.mergeRefs(account.catalog.refs, more);
+      if (!merged || operation || forgetting) return;
+      account = { credentials: account.credentials, catalog: { ...account.catalog, refs: merged } };
+      saving = store.write(account).catch(err => console.warn('[relay-provider] new episodes could not be saved', err && err.message));
+    }
+    const showArt = path => account && isMedia(account.credentials) ? media.artUrl(account.credentials, path) : '';
+    /** The server's address for this network: known before the first poster is asked for, but never waited for long. */
+    let located = Promise.resolve();
+    function locate() {
+      const saved = account;
+      located = !saved || !isMedia(saved.credentials) ? Promise.resolve() : Promise.race([media.locate(saved.credentials).then(() => {}, () => {}), new Promise(resolve => setTimeout(resolve, LOCATE_WAIT_MS))]);
+    }
     function httpUrl(value) {
       try { const u = new URL(String(value || '').trim()); return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname ? u : null; } catch { return null; }
     }
@@ -90,6 +111,10 @@
       const res = await win.fetch(url, { signal });
       if (!res.ok) throw new Error('The playlist server answered ' + res.status + '.');
       return res.text();
+    }
+    async function loadMedia(input, signal) {
+      const credentials = await media.signIn(input, signal);
+      return { credentials, catalog: await media.importCatalog(credentials, input.name, signal) };
     }
     async function loadM3u(input, signal) {
       const parser = win.RelayM3u;
@@ -114,6 +139,7 @@
       return { credentials: { kind: 'm3u', host, user: '', pass: '', source, name }, catalog };
     }
     function restoredCredentials(value) {
+      if (isMedia(value)) { const saved = mediaLib.restore(value); if (!saved) throw new Error('The saved sign-in cannot be read. Add the playlist again.'); return saved; }
       return isM3u(value) ? { kind: 'm3u', host: String(value.host), user: '', pass: '', source: typeof value.source === 'string' ? value.source : '', name: String(value.name || '') } : clientLib.normalizeConnection(value);
     }
     // A library this device already downloaded for exactly this playlist (shell/ios-accounts.js).
@@ -141,6 +167,7 @@
           credentials,
           catalog: value.catalog
         };
+        locate();
       }
     }).catch(error => {
       restoreError = error;
@@ -151,12 +178,20 @@
         await operation.promise;
       } catch {}
       if (restoreError) throw restoreError;
-      return account ? account.catalog : null;
+      if (!account || !isMedia(account.credentials)) return account ? account.catalog : null;
+      await located;
+      return mediaLib.catalogWithArt(account.catalog, showArt);
+    }
+    /** The library as it may be saved: artwork without a token. */
+    async function storedCatalog() {
+      const shown = await get();
+      return shown && account ? account.catalog : null;
     }
     async function connect(input) {
       if (operation || forgetting) throw new Error('A playlist operation is already in progress.');
       const plain = isPlainM3u(input);
-      const credentials = plain ? null : clientLib.normalizeConnection(input);
+      const isServer = isMedia(input);
+      const credentials = plain ? null : isServer ? mediaLib.restore(input) : clientLib.normalizeConnection(input);
       const op = {
         controller: new AbortController(),
         committing: false
@@ -166,8 +201,8 @@
       op.promise = (async () => {
         await ready;
         if (op.controller.signal.aborted) throw new Error('Playlist import cancelled.');
-        const saved = savedLibrary(input, credentials);
-        const loaded = saved || (plain ? await loadM3u(input, op.controller.signal) : { credentials, catalog: await client.importCatalog(credentials, input.name, op.controller.signal) });
+        const saved = isServer && !credentials ? null : savedLibrary(input, credentials);
+        const loaded = saved || (isServer ? await loadMedia(input, op.controller.signal) : plain ? await loadM3u(input, op.controller.signal) : { credentials, catalog: await client.importCatalog(credentials, input.name, op.controller.signal) });
         const catalog = loaded.catalog;
         if (op.controller.signal.aborted) throw new Error('Playlist import cancelled.');
         catalog.libraryId = account && account.credentials.host === loaded.credentials.host && account.credentials.user === loaded.credentials.user && account.catalog.libraryId || savedLibraryId(input) || newLibraryId(win);
@@ -178,6 +213,7 @@
           credentials: loaded.credentials,
           catalog
         };
+        await saving; // never let an older library land after this one
         await store.write(next);
         account = next;
         restoreError = null;
@@ -185,6 +221,7 @@
         cache.clear();
         vodCache.clear();
         epg = null;
+        locate();
         return clientLib.summary(catalog);
       })();
       try {
@@ -201,17 +238,18 @@
       const from = account, startedAt = generation, plain = isM3u(from.credentials);
       if (plain && !from.credentials.source) return null; // a file: nothing to download
       const { signal } = new AbortController();
-      const loaded = plain ? await loadM3u({ type: 'm3u', url: from.credentials.source, name: from.catalog.playlist.name }, signal)
+      const loaded = isMedia(from.credentials) ? await loadMedia(mediaLib.connectionOf(from.credentials, from.catalog.playlist.name), signal) : plain ? await loadM3u({ type: 'm3u', url: from.credentials.source, name: from.catalog.playlist.name }, signal)
         : { credentials: from.credentials, catalog: await client.importCatalog(from.credentials, from.catalog.playlist.name, signal) };
       const isCurrent = () => account === from && generation === startedAt && !operation && !forgetting;
       return { commit: async () => (isCurrent() ? connect({ ...loginOf(loaded.credentials), name: loaded.catalog.playlist.name, libraryId: from.catalog.libraryId, catalog: loaded.catalog }) : null) };
     }
     function loginOf(credentials) {
-      return isM3u(credentials) ? { type: 'm3u', url: credentials.source } : { ...credentials };
+      return isMedia(credentials) ? mediaLib.connectionOf(credentials) : isM3u(credentials) ? { type: 'm3u', url: credentials.source } : { ...credentials };
     }
     async function refresh() {
       await ready;
       if (!account) throw new Error('No playlist is connected.');
+      if (isMedia(account.credentials)) return connect(mediaLib.connectionOf(account.credentials, account.catalog.playlist.name));
       if (isM3u(account.credentials)) {
         if (!account.credentials.source) throw new Error('This playlist was imported from a file. Add the file again to update it.');
         return connect({ type: 'm3u', url: account.credentials.source, name: account.catalog.playlist.name });
@@ -225,7 +263,7 @@
       await ready;
       if (restoreError) throw restoreError;
       if (!account) throw new Error('No playlist is connected.');
-      if (isM3u(account.credentials)) return {}; // M3U guide data comes from XMLTV sources (tvg-id)
+      if (isM3u(account.credentials) || isMedia(account.credentials)) return {}; // M3U guide data comes from XMLTV sources (tvg-id)
       const saved = account;
       if (!epg) epg = clientLib.createEpgCache(id => client.shortEpg(saved.credentials, id, 4));
       return epg.get(ids);
@@ -237,6 +275,7 @@
         if (operation) try {
           await operation.promise;
         } catch {}
+        await saving;
         await store.clear();
         account = null;
         restoreError = null;
@@ -264,8 +303,9 @@
       if (cache.has(id) && Date.now() - cachedAt.get(id) < SERIES_TTL_MS) return cache.get(id);
       const version = generation;
       const saved = account;
-      const pending = client.series(saved.credentials, id).then(result => {
-        if (version !== generation || saved !== account) throw new Error('The connected playlist changed.');
+      const request = isMedia(saved.credentials) ? media.series(saved.credentials, refs(), id).then(r => { if (version === generation) rememberRefs(r.refs); return mediaLib.withArt(r.detail, showArt); }) : client.series(saved.credentials, id);
+      const pending = request.then(result => {
+        if (version !== generation) throw new Error('The connected playlist changed.');
         return result;
       }).catch(err => {
         if (cache.get(id) === pending) cache.delete(id);
@@ -283,8 +323,9 @@
       if (vodCache.has(id)) return vodCache.get(id);
       const version = generation;
       const saved = account;
-      const pending = client.vod(saved.credentials, id).then(result => {
-        if (version !== generation || saved !== account) throw new Error('The connected playlist changed.');
+      const request = isMedia(saved.credentials) ? media.vod(saved.credentials, refs(), id).then(r => mediaLib.withArt(r, showArt)) : client.vod(saved.credentials, id);
+      const pending = request.then(result => {
+        if (version !== generation) throw new Error('The connected playlist changed.');
         return result;
       }).catch(err => {
         if (vodCache.get(id) === pending) vodCache.delete(id);
@@ -297,7 +338,8 @@
       await ready;
       if (restoreError) throw restoreError;
       if (!account) throw new Error('No playlist is connected.');
-      if (isM3u(account.credentials)) return { status: 'Active', message: 'M3U playlist · ' + account.catalog.counts.live + ' channels', trial: false, expires: null, created: null, activeConnections: 0, maxConnections: 0, formats: [], server: 'M3U playlist', timezone: '' };
+      if (isMedia(account.credentials)) return media.accountInfo(account.credentials, account.catalog);
+      if (isM3u(account.credentials)) return { status: 'Active', typeLabel: 'M3U', message: 'M3U playlist · ' + account.catalog.counts.live + ' channels', trial: false, expires: null, created: null, activeConnections: 0, maxConnections: 0, formats: [], server: 'M3U playlist', timezone: '' };
       return client.accountSummary(account.credentials, undefined, 20000);
     }
     return Object.freeze({
@@ -323,6 +365,7 @@
         // TV setup from this device (shell/pair-ui.js): the connected playlist's login, sent once to the TV.
         exportConnection: async () => {
           await ready;
+          if (account && isMedia(account.credentials)) return mediaLib.connectionOf(account.credentials, account.catalog.playlist.name);
           if (account && isM3u(account.credentials)) return account.credentials.source ? { name: account.catalog.playlist.name, url: account.credentials.source, user: '', pass: '', type: 'm3u' } : null;
           return account ? {
             name: account.catalog.playlist.name,
@@ -330,11 +373,18 @@
             user: account.credentials.user,
             pass: account.credentials.pass
           } : null;
-        }
+        },
+        // Plex sign-in with a code (shell/media-plex.js): connect({ type: 'plex', pin, server }) afterwards.
+        plexStart: () => media.plexStart(),
+        plexPoll: id => media.plexPoll(id),
+        /** Why a title does not play; '' when there is nothing to add. */
+        explain: async (kind, id, ext) => account && isMedia(account.credentials) ? media.explain(account.credentials, refs(), kind, id, ext) : ''
       }),
       catalog: Object.freeze({
-        get
+        get,
+        stored: storedCatalog
       }),
+      artUrl: showArt,
       vpn: vpnPlugin ? Object.freeze({
         status: () => vpnPlugin.status(),
         connect: () => vpnPlugin.connect(),
@@ -352,6 +402,7 @@
         get: guide
       }),
       streamUrl: (kind, id, ext) => {
+        if (account && isMedia(account.credentials)) return media.streamUrl(account.credentials, refs(), kind, id, ext);
         if (account && isM3u(account.credentials)) {
           const entry = kind === 'live' && account.catalog.liveStreams.find(x => x.id === Number(id));
           const direct = entry && httpUrl(entry.url);

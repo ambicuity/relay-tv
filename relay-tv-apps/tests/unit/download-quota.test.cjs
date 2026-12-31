@@ -58,8 +58,6 @@ test('only the offered choices are valid quotas; saving returns a new map', () =
   assert.deepEqual(JSON.parse(JSON.stringify(Q.readQuotas('{bad'))), {});
 });
 
-test('the Settings row cycles Unlimited → 2 → 5 → 10 → 20 GB → Unlimited', () => {
-  let q = 0; const seen = [];
-  for (let i = 0; i < 5; i++) { q = Q.nextChoice(q); seen.push(Q.quotaLabel(q)); }
-  assert.deepEqual(seen, ['2 GB', '5 GB', '10 GB', '20 GB', 'Unlimited']);
+test('the limits offered in Settings start with Unlimited', () => {
+  assert.deepEqual(Array.from(Q.CHOICES, Q.quotaLabel), ['Unlimited', '2 GB', '5 GB', '10 GB', '20 GB']);
 });

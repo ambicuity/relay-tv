@@ -1,6 +1,7 @@
 // Minimal static server for www/ (used by Playwright and for manual checks).
 import http from 'node:http';
 import { providerFixture } from '../tests/fixtures/provider.mjs';
+import { createMediaServers } from '../tests/fixtures/media-servers.mjs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -67,9 +68,21 @@ function fixtureM3u(origin) {
 const m3uStats = { streams: 0 };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png', '.map': 'application/json' };
 
+// Media servers have no limit on connections: the clip as it is, with byte ranges.
+const mediaServers = createMediaServers({ autoApprove: true });
+function serveClip(req, res) {
+  const file = fixtureClip(), size = statSync(file).size, m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+  const start = m ? Number(m[1]) : 0, end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+  res.writeHead(m ? 206 : 200, { 'content-type': 'video/mp4', 'accept-ranges': 'bytes', 'content-length': String(end - start + 1), ...(m ? { 'content-range': `bytes ${start}-${end}/${size}` } : {}) });
+  if (req.method === 'HEAD') return res.end();
+  const reader = createReadStream(file, { start, end });
+  res.on('close', () => reader.destroy());
+  return reader.pipe(res);
+}
 http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || `127.0.0.1:${PORT}`}`);
+    if (process.env.RELAY_TEST_PROVIDER === '1' && url.pathname.startsWith('/test-') && await mediaServers.handle(req, res, url.origin, serveClip) !== false) return;
     if (process.env.RELAY_TEST_PROVIDER === '1' && /^\/test-art\/[a-z]+\.svg$/.test(url.pathname)) {
       // Artwork for fixture titles (backdrops, stills, posters): a flat labelled image.
       const label = url.pathname.slice(10, -4);

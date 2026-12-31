@@ -22,7 +22,7 @@
     return String(text === undefined || text === null ? '' : text)
       // Xtream stream paths: /live|movie|series/<user>/<pass>/<id>.<ext>
       .replace(/\/(live|movie|series|timeshift)\/[^/\s]+\/[^/\s]+\//gi, '/$1/[redacted]/[redacted]/')
-      .replace(/([?&](username|password|user|pass|token|key|api_key)=)[^&\s#]*/gi, '$1[redacted]')
+      .replace(/([?&](username|password|user|pass|token|key|api_?key|x-plex-token)=)[^&\s#]*/gi, '$1[redacted]')
       .replace(/(https?:\/\/)[^/\s:@]+:[^/\s@]+@/gi, '$1[redacted]@')
       .replace(/\?[^\s#"')]*/g, '?[query]')
       .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[email]')

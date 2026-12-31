@@ -19,6 +19,18 @@
 .rd-menu .rd-search { height: 26px; margin: 2px 2px 6px; padding: 0 9px; border-radius: 7px; border: .5px solid rgba(255, 255, 255, .18); background: rgba(0, 0, 0, .25); color: #fff; }
 .rd-menu .rd-search::placeholder { color: rgba(255, 255, 255, .45); }
 
+/* Phones: the same menu growing out of its button, with rows a finger can hit. */
+.rd-popover-mode { font-size: 16px; }
+.rd-popover-mode .rd-menu { padding: 6px; border-radius: 18px; background: rgba(38, 38, 44, .94); animation: rd-grow .24s cubic-bezier(.2, .9, .25, 1.1) both; }
+.rd-popover-mode .rd-menu .rd-item { min-height: 44px; height: auto; padding: 0 14px 0 6px; border-radius: 12px; }
+.rd-popover-mode .rd-menu .rd-item.rd-active { background: transparent; color: inherit; }
+.rd-popover-mode .rd-menu .rd-item.rd-current { background: rgba(255, 255, 255, .13); }
+.rd-popover-mode .rd-menu .rd-item:active { background: rgba(255, 255, 255, .22); }
+.rd-popover-mode .rd-check { width: 24px; font-size: 15px; }
+.rd-popover-mode .rd-detail { font-size: 14px; margin-left: 12px; }
+.rd-popover-mode .rd-menu .rd-search { height: 40px; font-size: 16px; border-radius: 12px; }
+@keyframes rd-grow { from { transform: scale(.4); opacity: 0; } }
+
 /* Phones: an iOS-style bottom sheet. */
 .rd-sheet-mode .rd-backdrop { background: rgba(0, 0, 0, .35); animation: rd-fade .2s both; }
 .rd-sheet { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); max-height: 72vh; gap: 8px; animation: rd-rise .25s cubic-bezier(.2, .8, .2, 1) both; font-size: 17px; }
@@ -34,7 +46,7 @@
 .rd-sheet .rd-cancel { flex: none; height: 56px; border: none; border-radius: 14px; background: #fff; color: #007aff; font: 600 17px/1 inherit; font-family: inherit; }
 @keyframes rd-rise { from { transform: translateY(24px); opacity: 0; } }
 @keyframes rd-fade { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rd-sheet, .rd-sheet-mode .rd-backdrop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rd-popover-mode .rd-menu, .rd-sheet, .rd-sheet-mode .rd-backdrop { animation: none; } }
 
 /* dialog(): value entry and sign-in steps. */
 .rd-dialog { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); overflow-y: auto; padding: 18px; gap: 14px; border-radius: 14px; color: #ececee; background: rgba(40, 40, 46, .96); backdrop-filter: blur(40px) saturate(200%); -webkit-backdrop-filter: blur(40px) saturate(200%); border: .5px solid rgba(255, 255, 255, .2); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); }

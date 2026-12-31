@@ -14,8 +14,8 @@
 
   // CSS url() value; quotes, parentheses and whitespace are escaped so the value stays one token.
   function cssUrl(u) {
-    var s = String(u || '').trim();
-    if (!/^https?:\/\//i.test(s)) return '';
+    var s = window.__relayArtUrl ? window.__relayArtUrl(u) : String(u || '').trim();
+    if (!/^(https?|app):\/\//i.test(s)) return '';
     return 'url("' + s.replace(/[()'"\s\\]/g, function (ch) { return '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'); }) + '")';
   }
   function initials(name) {
@@ -179,7 +179,7 @@
       var img = new Image();
       img.onload = function () { shapes[url] = img.naturalHeight > img.naturalWidth * 1.05 ? 'tall' : 'wide'; if (shapes[url] === 'tall' && c && c.setState) c.setState({}); };
       img.onerror = function () { shapes[url] = 'wide'; };
-      img.src = url;
+      img.src = window.__relayArtUrl ? window.__relayArtUrl(url) : url;
     }
     return shapes[url] === 'tall' ? 'tall' : 'wide';
   }

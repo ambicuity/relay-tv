@@ -130,7 +130,7 @@
     if (lib.host !== host || libraryId && lib.libraryId !== libraryId && (lib.libraryId || replacesLibrary)) lib.desktop = Object.assign({}, lib.desktop, { favorites: [], watch: {} });
     lib.host = host;
     if (typeof libraryId === 'string' && libraryId) lib.libraryId = libraryId;
-    var p = { name: playlist.name, meta: String(counts.live) + ' channels', h: 330 };
+    var p = { name: playlist.name, meta: ['plex', 'jellyfin', 'emby'].indexOf(playlist.kind) >= 0 ? counts.movies + ' movies · ' + counts.series + ' series' : String(counts.live) + ' channels', h: 330 };
     if (host) p.host = host;
     lib.playlists = [p];
     return lib;

@@ -18,7 +18,7 @@
   var logos = Object.create(null); // url -> { state: 'loading' | 'ok' | 'failed', src, tone }
   var queue = [], loading = 0, timer = null;
 
-  function httpUrl(icon) { var u = String(icon || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
+  function httpUrl(icon) { var u = window.__relayArtUrl ? window.__relayArtUrl(icon) : String(icon || '').trim(); return /^https?:\/\//i.test(u) ? u : ''; }
   // Quotes, parentheses, spaces and backslashes percent-escaped (logo paths contain spaces), so the
   // URL is loadable as-is and safe inside url("…").
   function escape(url) { return url.replace(/[()'"\s\\]/g, function (ch) { return '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'); }); }

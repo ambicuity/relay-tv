@@ -34,7 +34,7 @@
     var refreshGroup = original.find(function (g) { return g.title === 'Updates'; });
     var danger = original.find(function (g) { return g.title === 'Danger zone'; });
     var page = [
-      { rows: [Object.assign({}, first.rows[0], { value: expired ? 'Expired' : 'Active' }), info('Type', 'list', 'Xtream Codes'), info('Server', 'server', hostOf(lib.playlist.host) || 'Connected')] },
+      { rows: [Object.assign({}, first.rows[0], { value: expired ? 'Expired' : 'Active' }), info('Type', 'list', 'Xtream Codes'), info('Server', 'server', lib.playlist.server || hostOf(lib.playlist.host) || 'Connected')] },
       { title: 'Account', footer: expired ? window.__relayAccount.message() : 'Reported by your provider. Username and password are never shown.', rows: [
         info('Status', expired ? 'circle-alert' : 'circle-check', expired && a && a.trial ? 'Trial expired' : status),
         info('Expires', 'calendar', a ? (a.expires ? fmtDate(a.expires) : 'Never') : '…'),
@@ -116,7 +116,7 @@
     return Object.assign({}, g, { rows: rows });
   }
   function vpnPrefRow(V, label, ic, key, hint) {
-    return settingsRow(label, ic, { value: V.getPrefs()[key] ? 'On' : 'Off', isLink: true, hint: hint, click: function () { V.togglePref(key); } });
+    return settingsRow(label, ic, Object.assign({ hint: hint }, window.RelaySettingRows.toggle(V.getPrefs()[key], function () { V.togglePref(key); })));
   }
   // The provider's logo fills the design's icon tile (its background slot); the mask icon is hidden.
   function logoRow(providerId, label, x) {
@@ -143,7 +143,9 @@
     else statusRows.push(settingsRow('Connect outside Relay', 'external-link', { hint: 'This device cannot open this kind of tunnel. Connect with your provider’s app; Relay follows the device connection.' }));
     var setupRows = st.setup.source === 'catalog' ? [
       settingsRow('Location', 'map-pin', { value: V.locationLabel(), isLink: true, click: function () { UI.loadRank(st.setup.providerId, false); root.goSub('VPN location'); } }),
-      settingsRow('Protocol', 'arrow-left-right', { value: st.setup.proto === 'tcp' ? 'TCP' : 'UDP', isLink: true, click: function () { UI.setProto(st.setup.proto === 'tcp' ? 'udp' : 'tcp').catch(function (err) { root.toastMsg(err.message); }); } }),
+      settingsRow('Protocol', 'arrow-left-right', { value: st.setup.proto === 'tcp' ? 'TCP' : 'UDP', isLink: true, click: function () {
+        window.RelaySettingRows.choose('Protocol', [{ label: 'UDP', value: 'udp', detail: 'Faster' }, { label: 'TCP', value: 'tcp', detail: 'For strict networks' }], st.setup.proto === 'tcp' ? 'tcp' : 'udp', function (v) { UI.setProto(v).catch(function (err) { root.toastMsg(err.message); }); });
+      } }),
     ] : [settingsRow('Location', 'map-pin', { value: V.locationLabel() || 'Unknown', hint: 'Detected from your ' + (st.setup.protocol === 'OpenVPN' ? 'OpenVPN' : 'WireGuard') + ' file' })];
     setupRows.push(settingsRow('Change provider or sign-in…', 'pencil', { isLink: true, click: function () { root.goSub('VPN providers'); } }));
     setupRows.push(settingsRow('Remove setup', 'trash-2', { click: function () { V.removeSetup().then(function () { root.toastMsg('VPN setup removed'); }); } }));
@@ -253,7 +255,7 @@
       var NM = window.__relayNativeMedia;
       if (!sub && NM && NM.available) {
         out = out.slice(0, 1).concat([{ title: 'Background playback', footer: 'When on, audio keeps playing after you leave Relay, with play and pause in the notification. Pressing Home while a video plays opens Picture in Picture when the device supports it.', rows: [
-          settingsRow('Keep playing audio in the background', 'headphones', { value: NM.backgroundAudio() ? 'On' : 'Off', isLink: true, click: function () { NM.setBackgroundAudio(!NM.backgroundAudio()); c.setState({}); } }),
+          settingsRow('Keep playing audio in the background', 'headphones', window.RelaySettingRows.toggle(NM.backgroundAudio(), function (on) { NM.setBackgroundAudio(on); c.setState({}); })),
         ] }], out.slice(1));
       }
       // Main Settings list: where downloads are saved (phones with the native downloader).

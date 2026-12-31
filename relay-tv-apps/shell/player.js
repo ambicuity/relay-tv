@@ -266,11 +266,17 @@
     var error = root.state.streamErr;
     if (error === 'vpn' || (blocked && !error)) return tr('pl.vpnBlocked', 'This stream is blocked: the VPN is off and the kill switch is on. Connect the VPN, or turn the kill switch off in Settings ▸ Network ▸ VPN.');
     if (error === 'format') return tr('pl.formatUnsupported', 'This title is in a file format that iPhone cannot play.');
-    if (!error) { root.__relayAccountChecked = false; return ''; }
+    if (!error) { root.__relayAccountChecked = false; root.__relayWhyFor = ''; return ''; }
     // An expired/inactive provider account explains the failure better than a generic error.
     var acct = window.__relayAccount;
     if (acct && !root.__relayAccountChecked) { root.__relayAccountChecked = true; acct.refresh(false).then(function () { root.setState({}); }); }
-    return acct && acct.message() || tr('pl.streamFailed', 'The stream could not be played. Try again or choose another title.');
+    // A media server knows more than the player sees (a missing file, Plex away from home).
+    var p = root.state.player, provider = window.relayShell && window.relayShell.provider, id = p && !p.live ? p.kind + ':' + p.sid : '';
+    if (id && provider && provider.explain && root.__relayWhyFor !== id) {
+      root.__relayWhyFor = id; root.__relayWhy = '';
+      provider.explain(p.kind === 'episode' ? 'series' : 'movie', p.sid, p.ext).then(function (why) { if (why && root.__relayWhyFor === id) { root.__relayWhy = why; root.setState({}); } }, function (err) { warn('no reason from the server: ' + (err && err.message || '')); });
+    }
+    return acct && acct.message() || root.__relayWhyFor === id && root.__relayWhy || tr('pl.streamFailed', 'The stream could not be played. Try again or choose another title.');
   }
   function hookDesktop(root) {
     // Back (⌘[, the toolbar arrow, a trackpad swipe) closes an open player first, like Esc does.

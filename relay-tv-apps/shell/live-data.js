@@ -23,8 +23,8 @@
   }
   // CSS background value for a poster/cover URL (quotes and parentheses escaped so url() stays intact).
   function artOf(icon) {
-    var u = String(icon || '').trim();
-    if (!/^https?:\/\//i.test(u)) return '';
+    var u = window.__relayArtUrl ? window.__relayArtUrl(icon) : String(icon || '').trim();
+    if (!/^(https?|app):\/\//i.test(u)) return ''; // app: a Plex poster on the desktop
     return 'url("' + u.replace(/[()'"\s\\]/g, function (ch) { return '%' + ch.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0'); }) + '")';
   }
   // Live logo getters (shell/channel-logos.js): badges show the provider logo once it has loaded.

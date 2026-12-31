@@ -22,7 +22,7 @@
     var all = readAll(), mine = all[lib] = all[lib] || {}, key = keyOf(item.kind, item.sid);
     if (position < MIN_POSITION_S && !mine[key]) return;
     if (position / duration >= FINISHED) delete mine[key];
-    else mine[key] = { kind: item.kind === 'episode' ? 'episode' : 'movie', sid: item.sid, ext: item.ext || '', seriesId: item.seriesId || 0, title: item.title || '', sub: item.sub || '', art: item.art || '', position: Math.round(position), duration: Math.round(duration), updatedAt: Date.now() };
+    else mine[key] = { kind: item.kind === 'episode' ? 'episode' : 'movie', sid: item.sid, ext: item.ext || '', seriesId: item.seriesId || 0, title: item.title || '', sub: item.sub || '', art: window.RelayMediaServer ? window.RelayMediaServer.storedArt(item.art) : item.art || '', position: Math.round(position), duration: Math.round(duration), updatedAt: Date.now() };
     var keys = Object.keys(mine);
     if (keys.length > MAX_ENTRIES) keys.sort(function (a, b) { return mine[a].updatedAt - mine[b].updatedAt; }).slice(0, keys.length - MAX_ENTRIES).forEach(function (k) { delete mine[k]; });
     writeAll(all);
@@ -41,7 +41,7 @@
   }
   /** Newest first: local entries, then Trakt resume points for titles not watched here. */
   function list() {
-    var mine = entries(), out = Object.keys(mine).map(function (k) { return Object.assign({ source: 'local', pct: mine[k].position / mine[k].duration }, mine[k]); });
+    var mine = entries(), out = Object.keys(mine).map(function (k) { return Object.assign({ source: 'local', pct: mine[k].position / mine[k].duration }, mine[k], { art: window.RelayMediaServer ? window.RelayMediaServer.shownArt(mine[k].art) : mine[k].art }); });
     traktRows.forEach(function (t) { if (!mine[keyOf(t.kind, t.sid)] && !out.some(function (o) { return o.kind === 'movie' && t.kind === 'movie' && o.sid === t.sid; })) out.push(t); });
     return out.sort(function (a, b) { return b.updatedAt - a.updatedAt; }).slice(0, ROW_SIZE);
   }

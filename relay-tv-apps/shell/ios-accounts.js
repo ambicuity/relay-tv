@@ -9,7 +9,7 @@
     if (root.relayShell && root.relayShell.provider) root.__relayIosAccounts = root.RelayIosAccounts.create({
       provider: root.relayShell.provider,
       libraries: root.RelayIosAccounts.libraryCache(root.indexedDB),
-      current: function () { return root.relayShell.catalog.get(); },
+      current: function () { return root.relayShell.catalog.stored(); },
       store: { read: function () { return root.__relaySecrets.getJson(SLOT); }, write: function (v) { return root.__relaySecrets.setJson(SLOT, v); } },
     });
   }
@@ -27,7 +27,8 @@
     for (var i = 0; i < text.length; i++) { var c = text.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193) >>> 0; b = Math.imul(b ^ c, 0x5bd1e995) >>> 0; }
     return 'p' + a.toString(36) + b.toString(36);
   }
-  function identity(c) { return hash([c.type === 'm3u' ? 'm3u' : 'xtream', String(c.url || '').trim().toLowerCase().replace(/\/+$/, ''), String(c.user || '').trim().toLowerCase()].join('|')); }
+  function kindOf(c) { return ['m3u', 'plex', 'jellyfin', 'emby'].indexOf(c.type) < 0 ? 'xtream' : c.type; }
+  function identity(c) { return hash([kindOf(c), String(c.url || '').trim().toLowerCase().replace(/\/+$/, ''), String(c.user || '').trim().toLowerCase()].join('|')); }
 
   /** Downloaded libraries (no logins), so reopening a playlist does not download it again. */
   function libraryCache(indexedDB) {
@@ -73,7 +74,7 @@
     function without(accounts, id) { return accounts.filter(function (a) { return a.id !== id; }); }
     function upsert(accounts, connection, libraryId) {
       var id = identity(connection), old = accounts.filter(function (a) { return a.id === id; })[0];
-      var entry = { id: id, name: connection.name, url: connection.url, user: connection.user || '', pass: connection.pass || '', type: connection.type === 'm3u' ? 'm3u' : 'xtream', libraryId: libraryId || old && old.libraryId || '', look: old ? old.look : freeLook(accounts), kept: old && old.kept || '' };
+      var entry = { id: id, name: connection.name, url: connection.url, user: connection.user || '', pass: connection.pass || '', type: kindOf(connection), libraryId: libraryId || old && old.libraryId || '', look: old ? old.look : freeLook(accounts), kept: old && old.kept || '' };
       return old ? accounts.map(function (a) { return a.id === id ? entry : a; }) : accounts.concat([entry]);
     }
     function connectionOf(a) { return { name: a.name, url: a.url, user: a.user, pass: a.pass, type: a.type, libraryId: a.libraryId }; }
@@ -137,6 +138,10 @@
       return Promise.resolve().then(function () {
         var old = find(id);
         var next = { name: String(changes.name || '').trim() || old.name, url: String(changes.url || '').trim() || old.url, user: old.type === 'm3u' ? '' : String(changes.user || '').trim() || old.user, pass: changes.pass || old.pass, type: old.type };
+        // A media server's saved sign-in belongs to one user: another name signs in again.
+        if (next.user !== old.user && ['jellyfin', 'emby'].indexOf(old.type) >= 0) next.pass = changes.pass || '';
+        // As typed: the scheme and port may be missing.
+        if (['jellyfin', 'emby'].indexOf(old.type) >= 0) next.url = globalThis.RelayMediaServer.cleanAddress(next.url, old.type);
         next.libraryId = next.user === old.user ? old.libraryId : ''; // a moved server keeps favourites and history
         var isRename = next.url === old.url && next.user === old.user && next.pass === old.pass;
         return cached(function () { return isRename ? libraries.get(id) : null; }, null).then(function (catalog) {

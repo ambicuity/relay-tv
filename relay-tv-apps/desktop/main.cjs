@@ -76,6 +76,8 @@ async function serveBundle(request) {
   if (subs) return provider.proxySubtitles(request, subs[1], subs[2]);
   // app://relay/logo?u=<url> -> a channel logo from the app's own origin (readable pixels for the badge colour)
   if (pathname === '/logo') return logos.proxyLogo(request);
+  // app://relay/art?p=<path> -> a poster from the connected Plex server (its token stays in this process)
+  if (pathname === '/art') return provider.proxyArt(url.searchParams.get('p') || '');
   if (pathname === '/' || pathname === '') pathname = '/index.html';
   const file = path.normalize(path.join(WWW_DIR, pathname));
   if (!file.startsWith(WWW_DIR + path.sep)) return new Response('Forbidden', { status: 403 });
@@ -160,6 +162,9 @@ ipcMain.handle('relay:provider', async (_event, op, payload) => {
     case 'status': return provider.status();
     case 'forget': return provider.forget();
     case 'account': return provider.accountInfo();
+    case 'plexStart': return provider.plexStart();
+    case 'plexPoll': return provider.plexPoll(String(payload));
+    case 'explain': return provider.explain(payload && payload.kind, payload && payload.id, payload && payload.ext);
     case 'saved': return provider.savedAccounts();
     case 'switch': if (typeof payload !== 'string' || payload.length > 600) throw new Error('Choose a saved playlist.'); return provider.switchAccount(payload);
     case 'removeSaved': if (typeof payload !== 'string' || payload.length > 600) throw new Error('Choose a saved playlist.'); return provider.removeSavedAccount(payload);
@@ -177,7 +182,7 @@ async function pickFolder(sender, title, current) {
   return result.filePaths[0];
 }
 ipcMain.handle('relay:catalog', async () => {
-  const catalog = await provider.getCatalog();
+  const catalog = await provider.windowCatalog();
   return catalog || (provider.credentialState() === 'locked' ? { locked: true, playlist: provider.lockedPlaylist() } : null);
 });
 ipcMain.handle('relay:series', (_event, id) => provider.getSeries(id));

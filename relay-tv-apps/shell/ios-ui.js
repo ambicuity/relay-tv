@@ -108,10 +108,10 @@
     }, true);
   }
   function editPlaylist(c, id) {
-    var d = A().details(id), m3u = d.type === 'm3u';
+    var d = A().details(id), m3u = d.type === 'm3u', plex = d.type === 'plex', signsIn = d.type === 'jellyfin' || d.type === 'emby';
     c.setState({ menu: null });
-    window.__relayDropdown.dialog({ style: 'sheet', title: 'Edit details', message: m3u ? '' : 'Leave the password empty to keep the current one.',
-      fields: [{ name: 'name', label: 'Name', value: d.name }, { name: 'url', label: m3u ? 'Playlist URL' : 'Server', value: d.url }].concat(m3u ? [] : [{ name: 'user', label: 'Username', value: d.user }, { name: 'pass', label: 'Password', secret: true }]),
+    window.__relayDropdown.dialog({ style: 'sheet', title: 'Edit details', message: m3u ? '' : plex ? 'To use another Plex server or account, add it as a new playlist.' : signsIn ? 'Leave the password empty to stay signed in. A new username signs in again.' : 'Leave the password empty to keep the current one.',
+      fields: [{ name: 'name', label: 'Name', value: d.name }, { name: 'url', label: m3u ? 'Playlist URL' : 'Server', value: d.url }].filter(function (x) { return !plex || x.name === 'name'; }).concat(m3u || plex ? [] : [{ name: 'user', label: 'Username', value: d.user }, { name: 'pass', label: 'Password', secret: true }]),
       primary: { label: 'Save', run: function (v, update) { update({ status: 'Checking the playlist…' }); return A().edit(id, v).then(reopened); } } });
   }
   function loadServer(c) {
@@ -123,7 +123,7 @@
   function serverRows() {
     var d = server.data, wait = server.error ? 'Unavailable' : '…', date = d && d.expires ? new Date(d.expires).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never';
     var status = { icon: icon('wifi'), label: 'Status:', value: d ? String(d.status || 'Unknown').toUpperCase() : wait };
-    if (d && d.server === 'M3U playlist') return [status];
+    if (d && d.typeLabel) return [status, { icon: icon('list'), label: 'Type:', value: d.typeLabel }].concat(d.typeLabel === 'M3U' ? [] : [{ icon: icon('server'), label: 'Server:', value: d.server }]);
     return [status, { icon: icon('waypoints'), label: 'Connections:', value: d ? d.activeConnections + '/' + d.maxConnections : wait }, { icon: icon('calendar-days'), label: 'Expiration date:', value: d ? date : wait }];
   }
   function sheets(c) {
@@ -173,10 +173,10 @@
   // ---- add playlist --------------------------------------------------------------------------------
   function addPlaylist(c, v) {
     var a = c.state.add; if (!a) return {};
-    var f = a.f || {}, filled = !!String(f.url || '').trim() && (a.type === 'm3u' || !!(String(f.user || '').trim() && f.pass)), done = a.prog >= 100;
+    var T = window.__relayPlaylistTypes, filled = T.isFilled(a.type, a.f || {}), done = a.prog >= 100;
     var ready = a.step === 1 ? !!a.iosPicked : a.step === 2 ? filled : done;
     var type = function (id, label, i) { return { label: label, on: !!a.iosPicked && a.type === id, line: i > 0, select: function () { c.setState({ add: Object.assign({}, c.state.add, { type: id, iosPicked: true }) }); } }; };
-    return { types: [type('m3u', 'M3U8', 0), type('xtream', 'Xtream', 1)], cls: ready ? 'ix-save ix-ready' : 'ix-save', label: a.step === 3 ? done ? 'Open Playlist' : 'Importing…' : 'Save', next: function () { if (ready) v.addNext(); }, back: a.step === 2 ? v.addBack : v.closeAdd };
+    return { types: T.phoneRows.map(function (t, i) { return type(t.id, t.short, i); }), cls: ready ? 'ix-save ix-ready' : 'ix-save', label: a.step === 3 ? done ? 'Open Playlist' : 'Importing…' : 'Save', next: function () { if (ready) v.addNext(); }, back: a.step === 2 ? v.addBack : v.closeAdd };
   }
 
   // ---- values --------------------------------------------------------------------------------------

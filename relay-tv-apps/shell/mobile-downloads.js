@@ -194,10 +194,12 @@
     if (item.location) plugin.remove({ location: item.location }).catch(function () { if (!silently && root) root.toastMsg('The file could not be deleted'); });
     pump();
   }
-  function movieSpec(entry) { return { kind: 'movie', sid: entry.sid, ext: entry.ext || 'mp4', title: entry.title, year: entry.year || '', art: entry.icon || '' }; }
+  // The saved list never holds a server's token (shell/media-server.js).
+  function savedArt(url) { return window.RelayMediaServer ? window.RelayMediaServer.storedArt(url) : url || ''; }
+  function movieSpec(entry) { return { kind: 'movie', sid: entry.sid, ext: entry.ext || 'mp4', title: entry.title, year: entry.year || '', art: savedArt(entry.icon) }; }
   function episodeSpec(series, ep) {
     var name = TD() ? TD().episodeTitle(ep) : ep.title;
-    return { kind: 'episode', sid: ep.id, ext: ep.ext || 'mp4', seriesId: series.sid, series: series.title, title: series.title, season: ep.season, episode: ep.number, episodeTitle: name, sub: 'S' + ep.season + ', E' + ep.number + ' · ' + name, art: (window.__relayTitleDetails ? window.__relayTitleDetails.stillUrl(ep.image) : ep.image) || series.icon || '' };
+    return { kind: 'episode', sid: ep.id, ext: ep.ext || 'mp4', seriesId: series.sid, series: series.title, title: series.title, season: ep.season, episode: ep.number, episodeTitle: name, sub: 'S' + ep.season + ', E' + ep.number + ' · ' + name, art: savedArt((window.__relayTitleDetails ? window.__relayTitleDetails.stillUrl(ep.image) : ep.image) || series.icon) };
   }
   function downloadDetail(c, detail) {
     var quota = quotaCheck();
@@ -256,7 +258,7 @@
     values.dlPct = info.free > 0 ? Math.min(100, used / (used + info.free) * 100).toFixed(1) + '%' : '0%';
     values.dlRows = state.items.map(function (item, i) {
       var m = meta(item), done = item.state === 'done', running = item.state === 'downloading' || item.state === 'queued';
-      var art = TD() && TD().cssUrl(item.art);
+      var art = TD() && TD().cssUrl(window.RelayMediaServer ? window.RelayMediaServer.shownArt(item.art) : item.art);
       return { title: item.kind === 'episode' ? item.title + ' · ' + item.sub : item.title, meta: m[0], metaFg: m[1], active: !done, pct: pct(item) + '%', border: i ? '.5px solid #e5e5ea' : 'none',
         bg: art ? art + ' center/cover no-repeat, #d1d1d6' : '#d1d1d6',
         icon: I(done ? 'play' : item.state === 'failed' ? 'rotate-cw' : running ? 'pause' : 'download'),
@@ -279,20 +281,21 @@
   }
   // Settings ▸ (main list): where downloads go.
   function settingsGroup(row) {
+    var R = window.RelaySettingRows;
     var rows = [row('Download location', 'folder-down', { value: android ? folderLabel() : 'Files app', isLink: true, click: function () { chooseFolder(root); } })];
     if (state.folder) rows.push(row('Use app storage', 'rotate-ccw', { value: info.defaultLabel, isLink: true, click: function () { useDefaultFolder(root); } }));
     rows.push(row('Storage', 'hard-drive', { value: info.free > 0 ? gb(info.free) + ' free' : '' }));
     var footer = 'Downloads use your provider’s one connection: they pause while you stream something else and continue afterwards.' + (android ? '' : ' Files appear in the Files app under Relay TV.');
     if (NP()) {
-      rows.push(row('Download over Wi-Fi only', 'wifi', { value: netPrefs.wifiOnly ? 'On' : 'Off', isLink: true, click: function () { setNetPref('wifiOnly', !netPrefs.wifiOnly); } }));
-      rows.push(row('Data saver', 'gauge', { value: netPrefs.dataSaver ? 'On' : 'Off', isLink: true, click: function () { setNetPref('dataSaver', !netPrefs.dataSaver); } }));
+      rows.push(row('Download over Wi-Fi only', 'wifi', R.toggle(netPrefs.wifiOnly, function (on) { setNetPref('wifiOnly', on); })));
+      rows.push(row('Data saver', 'gauge', R.toggle(netPrefs.dataSaver, function (on) { setNetPref('dataSaver', on); })));
       footer += ' On mobile data, downloads wait for Wi-Fi while “Wi-Fi only” or Data saver is on.';
     }
     var q = DQ(), p = profile();
     if (q) {
       var pid = p ? p.id : q.DEFAULT_PROFILE, limit = q.quotaFor(quotas, pid), used = q.usageByProfile(state.items)[pid] || 0;
       rows.push(row('Download limit' + (p ? ' · ' + p.name : ''), 'hard-drive-download', { value: q.formatBytes(used) + ' of ' + q.quotaLabel(limit), isLink: true, click: function () {
-        quotas = q.withQuota(quotas, pid, q.nextChoice(q.quotaFor(quotas, pid))); savePolicy(); render();
+        R.choose('Download limit', q.CHOICES.map(function (n) { return { label: q.quotaLabel(n), value: n }; }), limit, function (n) { quotas = q.withQuota(quotas, pid, n); savePolicy(); render(); });
       } }));
       footer += ' The download limit applies to the current profile’s downloads.';
     }
@@ -315,7 +318,7 @@
   load(); loadPolicy(); publishDataSaver();
   // Android: live streams play through mpegts.js from the plugin's loopback server (CORS-free, and MSE
   // decodes HEVC where the WebView's own HLS player shows no picture). shell/provider-runtime.js reads this.
-  if (android) plugin.liveBase().then(function (r) { if (r && r.base) window.__relayLiveProxyBase = r.base; }).catch(function () { /* HLS stays the live path */ });
+  if (android) window.__relayLiveBaseReady = plugin.liveBase().then(function (r) { if (r && r.base) window.__relayLiveProxyBase = r.base; }).catch(function () { /* HLS stays the live path */ });
   /** The movie or episode that is playing (the iPhone's video screen). */
   function addPlaying(c, p, item, series) {
     var quota = quotaCheck(), ep = null;

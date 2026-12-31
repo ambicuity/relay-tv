@@ -9,7 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const read = (n) => fs.readFileSync(path.join(__dirname, '../../shell', n), 'utf8');
-const SOURCES = ['network-policy.js', 'download-quota.js', 'mobile-downloads.js'].map(read);
+const SOURCES = ['network-policy.js', 'download-quota.js', 'setting-rows.js', 'mobile-downloads.js'].map(read);
 const GB = 1073741824;
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 
@@ -47,14 +47,15 @@ function load({ items = [], network = { connected: true, connectionType: 'wifi' 
     setInterval: (fn) => { timers.push(fn); return timers.length; }, clearInterval() {}, setTimeout: () => 0,
   });
   // The UMD modules attach to `globalThis` (the context); expose them on `window` as the browser does.
-  for (const src of SOURCES.slice(0, 2)) vm.runInContext(src, ctx);
+  for (const src of SOURCES.slice(0, 3)) vm.runInContext(src, ctx);
   window.RelayNetworkPolicy = ctx.RelayNetworkPolicy;
   window.RelayDownloadQuota = ctx.RelayDownloadQuota;
-  vm.runInContext(SOURCES[2], ctx);
+  window.RelaySettingRows = ctx.RelaySettingRows;
+  vm.runInContext(SOURCES[3], ctx);
   timers[0]();
   const row = (label, icon, x) => Object.assign({ label }, x);
   return {
-    window, root, calls, dialogs, api: window.__relayMobileDownloads, stored,
+    ctx, window, root, calls, dialogs, api: window.__relayMobileDownloads, stored,
     netChange: (s) => netListeners.networkStatusChange(s),
     emit: (name, e) => listeners[name](e),
     rows: () => window.__relayMobileDownloads.settingsGroup(row).rows,
@@ -89,12 +90,13 @@ test('Wi-Fi only off: cellular downloads run; Data saver on holds them again and
   assert.equal(f.calls.filter((c) => c[0] === 'start').length, 1);
   assert.equal(f.window.__relayDataSaver.lowBitrate, false);
   const dataSaver = f.rows().find((r) => r.label === 'Data saver');
-  assert.equal(dataSaver.value, 'Off');
+  assert.equal(dataSaver.isToggle, true);
+  assert.equal(dataSaver.isOn, false);
   dataSaver.click();
   assert.equal(f.api.network().blocked.reason, 'data-saver');
   assert.equal(f.window.__relayDataSaver.lowBitrate, true);
   assert.equal(JSON.parse(f.stored['relay.mobile.network.v1']).dataSaver, true);
-  assert.equal(f.rows().find((r) => r.label === 'Download over Wi-Fi only').value, 'Off');
+  assert.equal(f.rows().find((r) => r.label === 'Download over Wi-Fi only').isOn, false);
 });
 
 test('new downloads are tagged with the active profile', async () => {
@@ -120,7 +122,13 @@ test('a profile over its download limit cannot start new downloads and is told w
   assert.match(f.dialogs[0][1], /Me’s downloads use 3 GB of the 2 GB limit/);
   const limit = f.rows().find((r) => /^Download limit/.test(r.label));
   assert.equal(limit.value, '3 GB of 2 GB');
-  limit.click(); // 2 → 5 GB
+  let list = null;
+  f.ctx.__relayDropdown = { open: (config) => { list = config; } };
+  limit.click(); // opens the list, changes nothing yet
+  assert.equal(JSON.parse(f.stored['relay.mobile.downloads.quota.v1']).p1, 2 * GB);
+  assert.equal(list.current, 2 * GB);
+  assert.deepEqual(Array.from(list.options, (o) => o.label), ['Unlimited', '2 GB', '5 GB', '10 GB', '20 GB']);
+  list.onPick(5 * GB);
   assert.equal(JSON.parse(f.stored['relay.mobile.downloads.quota.v1']).p1, 5 * GB);
   assert.equal(f.api.quota().allowed, true);
 });

@@ -307,6 +307,13 @@ and TV bundles and covered by `tests/unit/*.test.cjs`:
 - **Kids-profile search enforcement** (`shell/live-data.js`): a children's
   profile searches only its own categories, including guide rows (adult and
   non-kids categories never resolve).
+- **Plex, Jellyfin and Emby** (`shell/media-server.js`, `media-jellyfin.js`, `media-plex.js`; types and
+  Plex's code sign-in in `shell/playlist-types.js`; desktop glue in `desktop/media-source.cjs`): movies and
+  series of the viewer's own server, in the app's catalog shape. Titles keep numeric ids; `catalog.refs`
+  maps them to the server's own. Passwords are never stored, only the session, with the account's
+  credentials. The servers' live TV is not imported. `node scripts/media-verify.mjs` checks a real
+  Jellyfin (the public demo, or `RELAY_MEDIA_URL/USER/PASS`); Plex and Emby are tested against
+  `tests/fixtures/media-servers.mjs`.
 - **Generic M3U parser** (`shell/m3u.js`, `window.RelayM3U`): `#EXTM3U`/`#EXTINF`
   into the app's exact Xtream catalog shape; output passes the app's own
   `validCatalog` check. Foundation for the plain-M3U import step.

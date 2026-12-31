@@ -10,7 +10,7 @@
   'use strict';
   var VERSION = 1;
   var KEY_NAMES = ['subsource', 'opensubtitles', 'tmdb'];
-  var MAX_TEXT = 512, MAX_XMLTV = 20, MAX_PROGRESS = 200, MAX_LIBRARY_CHARS = 400000;
+  var MAX_SESSION = 8192, MAX_TEXT = 512, MAX_XMLTV = 20, MAX_PROGRESS = 200, MAX_LIBRARY_CHARS = 400000;
 
   function text(v, max) {
     if (typeof v !== 'string') return '';
@@ -38,6 +38,12 @@
     if (!object(input)) throw new Error('No playlist was sent.');
     var name = text(input.name, 80) || 'My Playlist';
     var c = input.link ? parseAccountLink(text(input.link, 2048)) : { url: text(input.url), user: text(input.user), pass: typeof input.pass === 'string' ? input.pass : '' };
+    var kind = text(input.type, 12);
+    // A Plex, Jellyfin or Emby playlist is already signed in; its session takes the password's place.
+    if (['plex', 'jellyfin', 'emby'].indexOf(kind) >= 0) {
+      if (!/^(https?|plex):\/\/[^\s@]+$/i.test(c.url) || !/^relay-session:/.test(c.pass) || c.pass.length > MAX_SESSION) throw new Error('This playlist’s sign-in could not be read. Add it on the TV instead.');
+      return { name: name, type: kind, url: c.url.replace(/\/+$/, ''), user: c.user, pass: c.pass };
+    }
     if (c.pass.length > MAX_TEXT) throw new Error('The password is too long.');
     var u = httpUrl(c.url);
     if (!u || u.username || u.password) throw new Error('The server address must be an http:// or https:// address.');

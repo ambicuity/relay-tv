@@ -79,7 +79,7 @@
   // as on phones (shell/mobile-downloads.js sets the same base there).
   var C = window.Capacitor;
   if (C && C.isNativePlatform && C.isNativePlatform() && C.getPlatform() === 'android' && C.registerPlugin) {
-    C.registerPlugin('RelayDownloads').liveBase().then(function (r) { if (r && r.base) window.__relayLiveProxyBase = r.base; })
+    window.__relayLiveBaseReady = C.registerPlugin('RelayDownloads').liveBase().then(function (r) { if (r && r.base) window.__relayLiveProxyBase = r.base; })
       .catch(function (err) { console.warn('[relay-tv] live proxy unavailable: ' + (err && err.message)); });
   }
   var RING_PAD = 3, MIN_SIZE = 6, COVER_FRACTION = 0.6, PLAYER_KEYS_SHOW_MS = 2600; // the design hides player controls after 2.6 s without input

@@ -78,7 +78,7 @@
     return { text: 'Downloading · ' + pct(item) + '%' + (size ? ' of ' + size : '') + (item.speed ? ' · ' + gb(item.speed) + '/s · ' + eta(item) : ''), fg: '#8a8a92' };
   }
   function pct(item) { return item.size ? Math.min(100, Math.floor(item.received / item.size * 100)) : 0; }
-  function art(url) { return /^https?:\/\//i.test(url || '') ? 'url("' + url.replace(/[()'"\s\\]/g, encodeURIComponent) + '")' : ''; }
+  function art(url) { return /^(https?|app):\/\//i.test(url || '') ? 'url("' + url.replace(/[()'"\s\\]/g, encodeURIComponent) + '")' : ''; }
   function rows() {
     return snap.items.map(function (item, i) {
       var m = meta(item), done = item.state === 'done', running = item.state === 'downloading' || item.state === 'queued';

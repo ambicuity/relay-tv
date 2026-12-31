@@ -38,7 +38,7 @@
   }
   function receiverEnv() {
     return {
-      connect: function (c) { return window.relayShell.provider.connect({ name: c.name, url: c.url, user: c.user, pass: c.pass }); },
+      connect: function (c) { return window.relayShell.provider.connect({ name: c.name, url: c.url, user: c.user, pass: c.pass, type: c.type }); },
       saveKey: function (name, value) { return window.__relayKeys ? window.__relayKeys.save(name, value) : Promise.reject(new Error('keys')); },
       addXmltv: function (url) {
         var X = window.__relayXmltvSources;

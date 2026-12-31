@@ -66,7 +66,7 @@
       var playlist = (summary && summary.playlist) || {};
       R.add({
         name: form.name || playlist.name, host: playlist.host || form.url,
-        kind: type === 'm3u' ? 'm3u' : 'xtream', user: form.user,
+        kind: playlist.kind && window.__relayPlaylistTypes.isServer(playlist.kind) ? playlist.kind : type === 'm3u' ? 'm3u' : 'xtream', user: form.user,
       });
     } catch (err) { console.warn(TAG + ' playlist registry not updated', err && err.message); }
   }
@@ -74,6 +74,7 @@
     clearInterval(c.imp);
     var f = add.f || {};
     var request = { name: f.name, url: f.url, user: f.user, pass: f.pass, type: add.type };
+    if (add.type === 'plex') request = { name: f.name, type: 'plex', pin: f.pin, server: f.server };
     if (add.type === 'file') {
       if (!picked || picked.f.url !== f.url) { fail(c, 'Choose the playlist file first: click the File field and pick an .m3u or .m3u8 file.'); return; }
       request = { name: f.name, type: 'file', fileName: picked.name, content: picked.text };

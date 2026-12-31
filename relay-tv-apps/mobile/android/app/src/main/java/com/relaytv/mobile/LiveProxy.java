@@ -12,7 +12,8 @@ import java.nio.charset.StandardCharsets;
  * hosts send no CORS headers, so the WebView's fetch() (used by mpegts.js) could not read them
  * directly; mpegts.js plays through MSE, which decodes HEVC on devices whose WebView HLS player shows
  * no HEVC picture. The upstream connection closes as soon as the player disconnects: the account
- * usually allows a single stream.
+ * usually allows a single stream. Also relays pictures from servers without a name (shell/art-url.js),
+ * which the WebView refuses to load itself.
  */
 final class LiveProxy {
     private static final int BUFFER_BYTES = 64 * 1024;
@@ -81,7 +82,7 @@ final class LiveProxy {
         return "HTTP/1.1 " + status + " " + reason + "\r\n"
             + "Content-Type: " + type + "\r\n"
             + "Access-Control-Allow-Origin: *\r\n"
-            + "Cache-Control: no-store\r\n"
+            + "Cache-Control: " + (type.startsWith("image/") ? "max-age=86400" : "no-store") + "\r\n"
             + (body != null ? "Content-Length: " + body.getBytes(StandardCharsets.ISO_8859_1).length + "\r\n" : "")
             + "Connection: close\r\n\r\n"
             + (body != null ? body : "");

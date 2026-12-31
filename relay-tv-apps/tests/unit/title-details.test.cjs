@@ -18,7 +18,7 @@ function loadBrowser(name, window) {
 }
 const lib = load('provider-client');
 const stores = load('provider-store');
-const { createRuntime } = load('provider-runtime', { './provider-client.js': lib, './provider-store.js': stores });
+const { createRuntime } = load('provider-runtime', { './provider-client.js': lib, './provider-store.js': stores, './media-server.js': require('./load-umd.cjs').loadMediaServer().server });
 const VOD_INFO = { info: { name: 'Out of Hand - 2023 [MULTI-SUB]', plot: 'An author escapes to a cabin.', cast: 'Louise Linton, Pierson Fodé', director: 'Brian Skiba', genre: 'Thriller, Crime', releasedate: '2023-12-28', rating: '2.5', country: 'United States of America', youtube_trailer: 'T62xY83tAVw', duration_secs: 5157, duration: '01:25:57', backdrop_path: ['https://image.tmdb.org/t/p/w1280/b.jpg', 'javascript:alert(1)'], cover_big: 'https://image.tmdb.org/t/p/w600/p.jpg', video: { width: 1280, height: 536, codec_name: 'h264' }, audio: { codec_name: 'aac', channels: 2 } } };
 
 test('parseVod keeps metadata, drops unsafe artwork and rejects malformed answers', () => {

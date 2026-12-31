@@ -70,7 +70,7 @@
       var a = account.data;
       if (!a) return [info(account.error ? 'Account unavailable' : 'Loading account…', account.error || 'Contacting your provider.')];
       var status = (a.status || 'Unknown') + (a.trial ? ' · Trial' : ''), ok = /^active$/i.test(a.status || '') && !(a.expires && a.expires <= Date.now());
-      return [
+      var rows = [
         { label: 'Status', hint: ok ? a.message || 'Reported by your provider' : (window.__relayAccount ? window.__relayAccount.message() : '') || 'Contact your provider.', icon: icon(ok ? 'circle-check' : 'circle-alert'), badge: ok ? status : (a.trial ? 'Trial expired' : status), badgeBg: ok ? 'rgba(48,209,88,.18)' : 'rgba(255,69,58,.18)', badgeFg: ok ? '#30d158' : '#ff453a' },
         info('Expires', a.expires ? fmtDate(a.expires) + ' · ' + fromNow(a.expires) : 'Never (unlimited)'),
         info('Connections', a.activeConnections + ' of ' + a.maxConnections + ' in use' + (a.maxConnections === 1 ? ' · one stream at a time' : '')),
@@ -78,6 +78,7 @@
         info('Stream formats', a.formats.length ? a.formats.map(function (f) { return f.toUpperCase(); }).join(', ') : 'Not reported'),
         info('Server', (a.server || 'Hidden') + (a.timezone ? ' · ' + a.timezone + ' time' : ''))
       ];
+      return a.typeLabel ? [rows[0], info('Server', a.server)] : rows; // no provider account behind a link or a media server
     }
     function libraryRows() {
       var lib = window.__relayLive;
@@ -145,7 +146,9 @@
       var where = V.location();
       if (st.setup.source === 'catalog') {
         rows.push(link('Location', 'map-pin', function () { window.__relayVpnUI.loadRank(st.setup.providerId, false); root.ssub('VPN location'); }, where.auto && st.phase !== 'on' ? 'Picks the fastest server each time you connect' : '', V.locationLabel()));
-        rows.push(link('Protocol', 'arrow-left-right', function () { window.__relayVpnUI.setProto(st.setup.proto === 'tcp' ? 'udp' : 'tcp').catch(function (err) { explain('Protocol not changed', err.message); }); }, 'UDP is faster; TCP gets through strict networks', st.setup.proto === 'tcp' ? 'TCP' : 'UDP'));
+        rows.push({ label: 'Protocol', icon: icon('arrow-left-right'), hint: 'UDP is faster; TCP gets through strict networks', isPopup: true, value: st.setup.proto === 'tcp' ? 'TCP' : 'UDP', open: function (e) {
+          root.popup(e, ['UDP', 'TCP'], st.setup.proto === 'tcp' ? 'TCP' : 'UDP', function (v) { window.__relayVpnUI.setProto(v.toLowerCase()).catch(function (err) { explain('Protocol not changed', err.message); }); });
+        } });
       } else {
         rows.push(info('Location', (V.locationLabel() || 'Unknown') + ' · detected from your ' + (st.setup.protocol === 'OpenVPN' ? 'OpenVPN' : 'WireGuard') + ' file'));
       }
@@ -164,7 +167,7 @@
       ] };
     }
     function vpnPrefRow(V, label, ic, key, hint) {
-      return link(label, ic, function () { V.togglePref(key); }, hint, V.getPrefs()[key] ? 'On' : 'Off');
+      return Object.assign({ label: label, hint: hint, icon: icon(ic), hover: 'background:rgba(255,255,255,.04);' }, window.RelaySettingRows.toggle(V.getPrefs()[key], function () { V.togglePref(key); }, function (on) { return root.sw(on); }));
     }
     function removeVpnSetup() {
       var V = window.__relayVpn;
@@ -265,10 +268,10 @@
       var data = settingsData(), s = root.state, sub = s.ssub;
       if (sub === 'Connection') {
         var lib = window.__relayLive;
-        var rows = connectionError ? [info('Unable to load connection', connectionError)] : !connection ? [info('Loading connection…')] : !connection.connected ? [info('No provider connected', 'Use Add Playlist to connect an Xtream account.')] : [
+        var rows = connectionError ? [info('Unable to load connection', connectionError)] : !connection ? [info('Loading connection…')] : !connection.connected ? [info('No provider connected', 'Use Add Playlist to connect a playlist.')] : [
           info('Playlist', lib && lib.playlist && lib.playlist.name || 'Connected playlist'),
-          info('Type', 'Xtream Codes'),
-          info('Provider server', connection.server || 'Connected'),
+          info('Type', window.__relayPlaylistTypes.labelOf(lib && lib.playlist && lib.playlist.kind || (account.data && account.data.typeLabel === 'M3U' ? 'm3u' : 'xtream'))),
+          info('Provider server', lib && lib.playlist && lib.playlist.server || connection.server || 'Connected'),
           info('Last imported', connection.importedAt ? fmtDate(Date.parse(connection.importedAt)) : 'Not available'),
           info('Account credentials', 'Username, password and stream links are kept private.')
         ];
@@ -277,7 +280,7 @@
         return normalized(page('Connection', 'Playlists', [
           { title: 'Playlist', rows: rows },
           { title: 'Account', footer: account.data ? 'Updated ' + new Date(account.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : '', rows: accountRows() },
-          { title: 'Library', rows: libraryRows().concat(lib ? [info('TV Guide', fmtNum(guided) + ' channels have provider guide ids' + (window.__relayXmltvSources && window.__relayXmltvSources.list().length ? ' · ' + window.__relayXmltvSources.list().length + ' XMLTV source(s)' : ''))] : []) },
+          { title: 'Library', rows: libraryRows().slice(window.__relayPlaylistTypes.isServer(lib && lib.playlist && lib.playlist.kind) ? 1 : 0).concat(lib && !window.__relayPlaylistTypes.isServer(lib.playlist && lib.playlist.kind) ? [info('TV Guide', fmtNum(guided) + ' channels have provider guide ids' + (window.__relayXmltvSources && window.__relayXmltvSources.list().length ? ' · ' + window.__relayXmltvSources.list().length + ' XMLTV source(s)' : ''))] : []) },
           { rows: [link('Refresh playlist now', 'refresh-cw', refresh), link('Refresh account details', 'rotate-cw', function () { loadAccount(true); })] }
         ]));
       }

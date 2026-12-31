@@ -146,7 +146,7 @@ function createDownloadManager(options) {
     const id = keyOf(kind, sid);
     const existing = find(id);
     if (existing) return { added: false, item: existing };
-    const item = { id, kind, sid, seriesId: Number(spec.seriesId) || null, ext: extOf(spec.ext), title: String(spec.title || 'Untitled').slice(0, 200), sub: String(spec.sub || '').slice(0, 200), year: String(spec.year || '').slice(0, 4), series: String(spec.series || spec.title || '').slice(0, 200), season: Number(spec.season) || 0, episode: Number(spec.episode) || 0, episodeTitle: String(spec.episodeTitle || '').slice(0, 200), art: /^https?:\/\//i.test(String(spec.art || '')) ? String(spec.art) : '', size: Number(spec.size) || 0, received: 0, state: 'queued', addedAt: Date.now() };
+    const item = { id, kind, sid, seriesId: Number(spec.seriesId) || null, ext: extOf(spec.ext), title: String(spec.title || 'Untitled').slice(0, 200), sub: String(spec.sub || '').slice(0, 200), year: String(spec.year || '').slice(0, 4), series: String(spec.series || spec.title || '').slice(0, 200), season: Number(spec.season) || 0, episode: Number(spec.episode) || 0, episodeTitle: String(spec.episodeTitle || '').slice(0, 200), art: /^(https?|app):\/\//i.test(String(spec.art || '')) ? String(spec.art) : '', size: Number(spec.size) || 0, received: 0, state: 'queued', addedAt: Date.now() };
     item.file = uniqueFile(path.join(folder, relativePath(item)));
     items = items.concat([item]);
     save(); notify(true); pump();

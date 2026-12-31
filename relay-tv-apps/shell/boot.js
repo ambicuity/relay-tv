@@ -1,7 +1,7 @@
 // Desktop boot gate: load the imported catalog (if a playlist is connected) before the design
 // runtime starts, so the design's data hooks see real data from its first render.
 (function () {
-  var TAG = '[relay-boot]';
+  var TAG = '[relay-boot]', ART_WAIT_MS = 1500;
   // The design runtime hides its raw template once it loads; until then keep it inert.
   var hide = document.createElement('style'); hide.textContent = 'x-dc{display:none!important}'; document.head.appendChild(hide);
   function startDesign() {
@@ -25,7 +25,9 @@
     else if (saved && window.__relayLiveData) window.__relayCatalogError = 'Your saved playlist could not be loaded. Reconnect it using Add Playlist.';
     if (err) console.warn(TAG + ' catalog unavailable', err);
   }
-  Promise.resolve().then(function () { return shell.catalog.get(); }).then(function (catalog) {
+  // Android: posters may need the app's own server (shell/art-url.js), which answers within milliseconds.
+  var artReady = Promise.race([Promise.resolve(window.__relayLiveBaseReady), new Promise(function (resolve) { setTimeout(resolve, ART_WAIT_MS); })]);
+  Promise.all([artReady]).then(function () { return shell.catalog.get(); }).then(function (catalog) {
     if (catalog && catalog.liveStreams && window.__relayLiveData) {
       window.__relayLive = window.__relayLiveData.build(catalog);
       window.__relayImportSummary = window.__relayLive.countsLine;

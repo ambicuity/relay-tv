@@ -36,8 +36,6 @@
     if (q > 0) next[id] = q; else delete next[id];
     return next;
   }
-  /** The next choice after `quota` (Settings row cycles Unlimited → 2 → 5 → 10 → 20 GB → Unlimited). */
-  function nextChoice(quota) { var i = CHOICES.indexOf(validQuota(quota)); return CHOICES[(i + 1) % CHOICES.length]; }
 
   /** Space one download takes: the file size when finished, otherwise what has been received. */
   function itemBytes(item) {
@@ -73,7 +71,7 @@
 
   return {
     STORE_KEY: STORE_KEY, GB: GB, CHOICES: CHOICES, DEFAULT_PROFILE: DEFAULT_PROFILE,
-    formatBytes: formatBytes, quotaLabel: quotaLabel, readQuotas: readQuotas, quotaFor: quotaFor, withQuota: withQuota, nextChoice: nextChoice,
+    formatBytes: formatBytes, quotaLabel: quotaLabel, readQuotas: readQuotas, quotaFor: quotaFor, withQuota: withQuota,
     itemBytes: itemBytes, ownerOf: ownerOf, usageByProfile: usageByProfile, check: check,
   };
 });

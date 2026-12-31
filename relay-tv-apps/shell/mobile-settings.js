@@ -33,7 +33,7 @@
     if (sub === VIDEO_PAGE && env.video && env.video.length) return env.video;
     if (UNAVAILABLE.indexOf(sub) !== -1) return [{ footer: sub + ' is not available in this version.', rows: [] }];
     if (sub === 'Help') return [
-      { title: 'Playlists', rows: [info('Add a playlist', 'list', 'Use your provider’s server, username and password, or an M3U link.'), info('Refresh', 'refresh-cw', 'Open your playlist in Settings and choose Refresh now.')] },
+      { title: 'Playlists', rows: [info('Add a playlist', 'list', 'Use your provider’s server, username and password, an M3U link, or your own Plex, Jellyfin or Emby server.'), info('Refresh', 'refresh-cw', 'Open your playlist in Settings and choose Refresh now.')] },
       { title: 'Watching', rows: [info('The TV Guide is empty', 'calendar-range', 'Guide data comes from your provider. You can add an XMLTV source in Settings ▸ EPG.'), info('A stream does not play', 'circle-alert', 'Check your connection and that your account is active. Some file types, such as MKV, cannot be played on every device.')] },
     ].concat(web('Contact support', 'mail', config.supportUrl).map(function (r) { return { rows: [r] }; }));
     if (sub === 'What’s New') return [{ title: 'Version ' + (config.version || ''), rows: [info('Your own playlists', 'list', 'Live TV with guide, movies and series.'), info('Downloads', 'download', 'Watch movies and episodes offline.'), info('Profiles', 'users', 'Favorites and progress for each person.')] }];
@@ -58,11 +58,13 @@
   /** The live player's button row: phones cannot record. */
   function playerButtons(buttons) { return buttons.filter(function (b) { return b.label !== 'Record' && b.label !== 'Recording'; }); }
 
-  /** The Playlist page: an M3U link has no provider account to report on. */
+  /** The Playlist page: an M3U link or a media server has no provider account to report on. */
   function playlistPage(groups, account) {
-    if (!account || account.server !== 'M3U playlist') return groups;
+    if (!account || !account.typeLabel) return groups;
     return groups.filter(function (g) { return g.title !== 'Account'; }).map(function (g) {
-      return Object.assign({}, g, { rows: g.rows.map(function (r) { return r.label === 'Type' ? Object.assign({}, r, { value: 'M3U' }) : r; }) });
+      // A media server brings movies and series only.
+      var shown = account.typeLabel === 'M3U' ? g.rows : g.rows.filter(function (r) { return r.label !== 'Live TV' && r.label !== 'TV Guide'; });
+      return Object.assign({}, g, { rows: shown.map(function (r) { return r.label === 'Type' ? Object.assign({}, r, { value: account.typeLabel }) : r; }) });
     });
   }
 

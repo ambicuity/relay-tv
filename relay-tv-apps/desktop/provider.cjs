@@ -11,6 +11,7 @@ const media = require('./media.cjs');
 const { createVodCache } = require('./vod-cache.cjs');
 const { createDownloadManager } = require('./downloads.cjs');
 const m3u = require('./m3u-source.cjs');
+const mediaSource = require('./media-source.cjs');
 const { downloadsDir } = require('./store.cjs');
 const { createVault } = require('./accounts-vault.cjs');
 
@@ -26,6 +27,8 @@ const client = xtream.createClient({
   fetch: (url, init = {}) => net.fetch(url, { signal: init.signal, headers: { 'User-Agent': USER_AGENT } }),
 });
 
+// Plex, Jellyfin and Emby. The sign-in address can be replaced in development only (tests).
+const mediaServers = mediaSource.createMediaSource({ fetch: (url, init = {}) => net.fetch(url, { ...init, headers: { 'User-Agent': USER_AGENT, ...init.headers } }), plexAccount: app.isPackaged ? '' : process.env.RELAY_PLEX_ACCOUNT });
 const userData = () => app.getPath('userData');
 const credentialsFile = () => path.join(userData(), 'provider.json');
 const catalogFile = () => path.join(userData(), 'catalog.json');
@@ -91,6 +94,7 @@ function loadCredentials() {
   try {
     const creds = payload.enc ? JSON.parse(safeStorage.decryptString(Buffer.from(payload.enc, 'base64')))
       : payload.plain ? JSON.parse(payload.plain) : null;
+    if (creds && mediaSource.isKind(creds.kind)) { const saved = mediaSource.restore(creds); credentialState = saved ? 'ok' : 'unreadable'; return saved && { ...saved, name: typeof creds.name === 'string' ? creds.name : '' }; }
     if (creds && m3u.isM3uCreds(creds)) { credentialState = 'ok'; return { kind: m3u.KIND, host: String(creds.host), user: '', pass: '', source: typeof creds.source === 'string' ? creds.source : '', name: typeof creds.name === 'string' ? creds.name : '' }; }
     if (creds) { credentialState = 'ok'; return { ...xtream.normalizeConnection(creds), name: typeof creds.name === 'string' ? creds.name : '' }; }
     credentialState = 'unreadable';
@@ -142,7 +146,12 @@ async function getSeries(id) {
   const key = identity + ':' + id;
   if (seriesCache.has(key) && Date.now() - seriesCachedAt.get(key) < SERIES_TTL_MS) return seriesCache.get(key);
   const generation = seriesGeneration;
-  const pending = client.series(creds, id).then((result) => {
+  const request = mediaSource.isKind(creds.kind) ? mediaServers.series(creds, catalog, id).then(({ detail, refs }) => {
+    // Episodes newer than the import play after a restart too.
+    if (refs && generation === seriesGeneration && !importInFlight && JSON.stringify(loadCredentials()) === identity) saveCredentials(creds, { ...catalog, refs });
+    return detail;
+  }) : client.series(creds, id);
+  const pending = request.then((result) => {
     if (generation !== seriesGeneration || JSON.stringify(loadCredentials()) !== identity) throw new Error('The connected playlist changed.');
     seriesSizes.set(key, Buffer.byteLength(JSON.stringify(result)));
     return result;
@@ -163,7 +172,8 @@ async function getVod(id) {
   const key = identity + ':' + id;
   if (vodCache.has(key)) return vodCache.get(key);
   const generation = seriesGeneration;
-  const pending = client.vod(creds, id).then((result) => {
+  const request = mediaSource.isKind(creds.kind) ? mediaServers.vod(creds, catalog, id) : client.vod(creds, id);
+  const pending = request.then((result) => {
     if (generation !== seriesGeneration || JSON.stringify(loadCredentials()) !== identity) throw new Error('The connected playlist changed.');
     seriesSizes.set('vod:' + key, Buffer.byteLength(JSON.stringify(result)));
     return result;
@@ -174,6 +184,7 @@ async function getVod(id) {
 async function accountInfo() {
   const creds = loadCredentials();
   if (!creds) throw new Error('No playlist is connected.');
+  if (mediaSource.isKind(creds.kind)) return mediaServers.accountInfo(creds, await getCatalog());
   if (m3u.isM3uCreds(creds)) return m3u.accountSummary(await getCatalog());
   return client.accountSummary(creds, undefined, 20000);
 }
@@ -184,7 +195,7 @@ let epgIdentity = null;
 async function getEpg(ids) {
   const creds = loadCredentials();
   if (!creds) throw new Error('No playlist is connected.');
-  if (m3u.isM3uCreds(creds)) return {}; // M3U guide data comes from XMLTV sources (tvg-id)
+  if (m3u.isM3uCreds(creds) || mediaSource.isKind(creds.kind)) return {}; // M3U guide data comes from XMLTV sources (tvg-id)
   const identity = JSON.stringify(creds);
   if (!epgCache || epgIdentity !== identity) {
     epgIdentity = identity;
@@ -197,6 +208,7 @@ async function getEpg(ids) {
 async function connect(input) {
   if (importInFlight || forgetInFlight) throw new Error('A playlist operation is already in progress.');
   if (m3u.isPlainM3u(input)) return connectM3u(input);
+  if (mediaSource.isKind(input && input.type)) return connectMedia(input);
   const creds = xtream.normalizeConnection(input);
   const previous = loadCredentials();
   const previousCatalog = previous && storedCatalog(loadAccountFile());
@@ -238,11 +250,45 @@ async function connectM3u(input) {
   try { return xtream.summary(await run); }
   finally { if (importInFlight === run) importInFlight = null; }
 }
+async function connectMedia(input) {
+  const previous = loadCredentials();
+  const previousCatalog = previous && storedCatalog(loadAccountFile());
+  const operation = { cancelled: false, controller: new AbortController() };
+  activeImport = operation;
+  const run = mediaServers.load(input, operation.controller.signal).then(({ creds, catalog }) => {
+    if (operation.cancelled) throw new Error('Playlist import cancelled.');
+    const isSame = !!previous && previous.host === creds.host && previous.user === creds.user;
+    const next = { ...catalog, libraryId: isSame && previousCatalog && previousCatalog.libraryId || randomUUID(), replacesLibrary: !!(previous && !isSame || previousCatalog && previousCatalog.replacesLibrary) };
+    saveCredentials({ ...creds, name: next.playlist.name }, next);
+    rememberAccount(creds, next.playlist.name);
+    seriesGeneration++; seriesCache.clear(); vodCache.clear(); seriesSizes.clear(); epgCache = null;
+    return next;
+  });
+  importInFlight = run;
+  try { return xtream.summary(await run); }
+  finally { if (importInFlight === run) { importInFlight = null; activeImport = null; } }
+}
+/** Why a movie or episode of a media server does not play; '' when there is nothing to add. */
+async function explain(kind, id, ext) {
+  const creds = loadCredentials();
+  return creds && mediaSource.isKind(creds.kind) ? mediaServers.explain(creds, await getCatalog(), kind, id, ext) : '';
+}
+async function proxyArt(artPath) {
+  const creds = loadCredentials();
+  try { return creds && mediaSource.isKind(creds.kind) ? await mediaServers.artResponse(creds, artPath) : new Response('Not found', { status: 404 }); }
+  catch (err) { console.warn('[provider] artwork unavailable:', err.message); return new Response('Not found', { status: 404 }); }
+}
+/** The library for the window: artwork through app://relay/art, without the server's file names. */
+async function windowCatalog() {
+  const catalog = await getCatalog();
+  return catalog && mediaSource.isKind(catalog.playlist.kind) ? mediaSource.forWindow(catalog) : catalog;
+}
 function cancelConnect() { if (activeImport) { activeImport.cancelled = true; activeImport.controller.abort(); } }
 // Re-imports the connected playlist with its stored credentials (Settings ▸ Playlists ▸ Refresh now).
 async function refresh() {
   const creds = loadCredentials();
   if (!creds) throw new Error('No playlist is connected.');
+  if (mediaSource.isKind(creds.kind)) return connect(mediaSource.connectionOf(creds, creds.name));
   if (m3u.isM3uCreds(creds)) {
     if (!creds.source) throw new Error('This playlist was imported from a file. Add the file again to update it.');
     return connect({ type: 'm3u', url: creds.source, name: creds.name });
@@ -272,7 +318,7 @@ async function forget() {
 async function mediaInfo(kind, id, ext) {
   const creds = loadCredentials();
   if (!creds) throw new Error('No playlist is connected.');
-  const upstream = streamUpstreamUrl(creds, kind, `${Number(id)}${ext ? '.' + xtream.extension(ext) : ''}`);
+  const upstream = await reachableUrl(creds, kind, `${Number(id)}${ext ? '.' + xtream.extension(ext) : ''}`);
   if (!upstream) throw new Error('Bad stream reference.');
   // Prefer what the playing stream already revealed; a direct probe (its own connection) is the fallback.
   const offline = downloadedFile(kind, `${Number(id)}`);
@@ -288,7 +334,7 @@ async function mediaInfo(kind, id, ext) {
 const SLOT_WAIT_MS = 8_000;
 const SLOT_POLL_MS = 400;
 async function waitForStreamSlot(creds, signal, budgetMs = SLOT_WAIT_MS) {
-  if (m3u.isM3uCreds(creds)) return; // no account API: nothing to poll
+  if (m3u.isM3uCreds(creds) || mediaSource.isKind(creds.kind)) return; // no account API: nothing to poll
   const catalog = await getCatalog();
   if (catalog && catalog.account && Number(catalog.account.maxConnections) > 1) return;
   const started = Date.now();
@@ -304,7 +350,16 @@ async function waitForStreamSlot(creds, signal, budgetMs = SLOT_WAIT_MS) {
 // ---- stream proxy: app://relay/stream/<kind>/<id>[.<ext>][?audio=N&t=S] -> provider ------------
 // Natively playable media is passed through (byte ranges intact). A chosen audio track, an audio
 // codec Chromium cannot decode, or MPEG-2 video goes through ffmpeg (remux/transcode to AAC).
+// A Plex server is first found on this network, so its token never goes to another machine. A downloaded
+// title plays without the server; it only needs a name of its own.
+async function reachableUrl(creds, kind, idWithExt) {
+  if (!mediaSource.isKind(creds.kind)) return streamUpstreamUrl(creds, kind, idWithExt);
+  if (downloadedFile(kind, idWithExt)) return `http://downloaded.invalid/${kind}/${encodeURIComponent(idWithExt)}`;
+  try { await mediaServers.ready(creds); } catch (err) { console.warn('[provider] media server not reached:', err.message); }
+  return streamUpstreamUrl(creds, kind, idWithExt);
+}
 function streamUpstreamUrl(creds, kind, idWithExt) {
+  if (mediaSource.isKind(creds.kind)) { const entry = loadAccountFile(); return mediaServers.upstreamUrl(creds, entry.payload ? storedCatalog(entry) : null, kind, idWithExt); }
   if (m3u.isM3uCreds(creds)) { const entry = loadAccountFile(); return m3u.upstreamUrl(entry.payload ? storedCatalog(entry) : null, kind, idWithExt); }
   const m = /^(\d+)(?:\.([a-z0-9]+))?$/i.exec(idWithExt);
   if (!m) return null;
@@ -361,7 +416,7 @@ async function proxySubtitles(request, kind, idWithExt) {
   if (request.method !== 'GET') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET' } });
   const creds = loadCredentials();
   if (!creds) return new Response('No playlist connected', { status: 409 });
-  const upstream = streamUpstreamUrl(creds, kind, idWithExt);
+  const upstream = await reachableUrl(creds, kind, idWithExt);
   if (!upstream) return new Response('Bad stream reference', { status: 400 });
   const track = Number(new URL(request.url).searchParams.get('track')) || 0;
   const { Readable } = require('node:stream');
@@ -418,10 +473,10 @@ function downloads() {
     downloadManager = createDownloadManager({
       storeFile: path.join(userData(), 'downloads.json'),
       defaultDir: path.join(downloadsDir(app), 'Relay TV'),
-      open: (item, start, signal) => {
+      open: async (item, start, signal) => {
         const creds = loadCredentials();
         if (!creds) throw Object.assign(new Error('Connect your playlist to download.'), { permanent: true });
-        const upstream = streamUpstreamUrl(creds, item.kind === 'episode' ? 'series' : 'movie', `${item.sid}.${item.ext}`);
+        const upstream = await reachableUrl(creds, item.kind === 'episode' ? 'series' : 'movie', `${item.sid}.${item.ext}`);
         return openUpstream(upstream, start, signal);
       },
       onChange: (snapshot) => downloadListener(snapshot),
@@ -487,7 +542,7 @@ async function proxyStream(request, kind, idWithExt) {
   if (!['GET', 'HEAD'].includes(request.method)) return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   const creds = loadCredentials();
   if (!creds) return new Response('No playlist connected', { status: 409 });
-  const upstream = streamUpstreamUrl(creds, kind, idWithExt);
+  const upstream = await reachableUrl(creds, kind, idWithExt);
   if (!upstream) return new Response('Bad stream reference', { status: 400 });
   const options = streamOptions(request);
   trace('request', kind, idWithExt.replace(/^\d+/, '#'), request.method, request.headers.get('range') || '-', JSON.stringify(options));
@@ -547,7 +602,7 @@ function cacheSizes() {
 async function streamUrlFor(kind, id, ext) {
   const creds = loadCredentials();
   if (!creds) throw new Error('No playlist is connected.');
-  const upstream = streamUpstreamUrl(creds, kind, `${Number(id)}${ext ? '.' + xtream.extension(ext) : ''}`);
+  const upstream = await reachableUrl(creds, kind, `${Number(id)}${ext ? '.' + xtream.extension(ext) : ''}`);
   if (!upstream) throw new Error('Bad stream reference.');
   return upstream;
 }
@@ -644,6 +699,7 @@ function savedAccounts() {
 async function switchAccount(key) {
   const creds = vault().get(key);
   if (!creds) throw new Error('This playlist is no longer saved on this computer. Add it again.');
+  if (mediaSource.isKind(creds.kind)) return connect(mediaSource.connectionOf(creds, creds.name));
   if (creds.kind === 'm3u') {
     if (creds.source) return connect({ type: 'm3u', url: creds.source, name: creds.name });
     if (!creds.content) throw new Error('This playlist file is no longer available. Add the file again.');
@@ -660,8 +716,9 @@ function removeSavedAccount(key) {
 function pairConnection() {
   const creds = loadCredentials();
   if (!creds) return null;
+  if (mediaSource.isKind(creds.kind)) return mediaSource.connectionOf(creds, creds.name || 'My Playlist');
   // An M3U link travels as a link; a playlist imported from a file cannot be sent.
   if (m3u.isM3uCreds(creds)) return creds.source ? { name: creds.name || 'My Playlist', url: creds.source, user: '', pass: '', type: 'm3u' } : null;
   return { name: creds.name || 'My Playlist', url: creds.host, user: creds.user, pass: creds.pass };
 }
-module.exports = { savedAccounts, switchAccount, removeSavedAccount, pairConnection, credentialState: () => credentialState, lockedPlaylist, releaseMedia, playerClosed, downloadsOp, onDownloadsChange, downloadedFile, shutdown, shutdownSync, getSeries, getVod, accountInfo, getEpg, mediaInfo, proxySubtitles, clearSeriesCache, clearEpgCache, cacheSizes, connect, cancelConnect, refresh, status, forget, getCatalog, proxyStream, streamUrlFor, subtitleHash, netRequest, normalizeConnection: xtream.normalizeConnection, USER_AGENT };
+module.exports = { windowCatalog, proxyArt, explain, plexStart: () => mediaServers.plexStart(), plexPoll: (id) => mediaServers.plexPoll(id), savedAccounts, switchAccount, removeSavedAccount, pairConnection, credentialState: () => credentialState, lockedPlaylist, releaseMedia, playerClosed, downloadsOp, onDownloadsChange, downloadedFile, shutdown, shutdownSync, getSeries, getVod, accountInfo, getEpg, mediaInfo, proxySubtitles, clearSeriesCache, clearEpgCache, cacheSizes, connect, cancelConnect, refresh, status, forget, getCatalog, proxyStream, streamUrlFor, subtitleHash, netRequest, normalizeConnection: xtream.normalizeConnection, USER_AGENT };

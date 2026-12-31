@@ -24,6 +24,7 @@ function design(platform, catalog, saved) {
     vm.runInContext(fs.readFileSync(path.join(root, 'shell/live-data.js'), 'utf8'), context);
     window.__relayLive = window.__relayLiveData.build(catalog);
   }
+  vm.runInContext(fs.readFileSync(path.join(root, 'shell/playlist-types.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'shell/title-details.js'), 'utf8'), context);
   vm.runInContext(fs.readFileSync(path.join(root, 'shell/catalog-ui.js'), 'utf8'), context);
   const html = fs.readFileSync(path.join(root, `www/${platform}/index.html`), 'utf8');

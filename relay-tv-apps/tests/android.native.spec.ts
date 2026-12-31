@@ -189,7 +189,7 @@ test.describe('Relay TV Android — system integration (PiP, background audio, n
     await page.evaluate(`${mobileRoot}.renderVals().dlRows[0].primary()`);
     expect(await page.evaluate(`${mobileRoot}.renderVals().dlRows[0].meta`)).toBe('Waiting for Wi-Fi');
     expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).items[0].state, DOWNLOADS_KEY)).toBe('queued');
-    const rows = await page.evaluate(`${mobileRoot}.settingsGroups().flatMap((g) => g.rows || []).filter((r) => /Wi-Fi only|Data saver/.test(r.label)).map((r) => r.label + '=' + r.value)`);
+    const rows = await page.evaluate(`${mobileRoot}.settingsGroups().flatMap((g) => g.rows || []).filter((r) => /Wi-Fi only|Data saver/.test(r.label)).map((r) => r.label + '=' + (r.isOn ? 'On' : 'Off'))`);
     expect(rows).toEqual(['Download over Wi-Fi only=On', 'Data saver=Off']);
     await wifiOn();
     await expect.poll(() => page.evaluate(() => (window as any).__relayMobileDownloads.network().blocked), { timeout: 30_000 }).toBeNull();

@@ -128,6 +128,7 @@ test.describe('Relay TV iPhone video screen (WebKit)', () => {
   });
 
   test('a tap shows or hides the controls at once and a double tap at the side jumps', async ({ page }) => {
+    await expect(page.locator('.ixp-stage')).not.toHaveAttribute('data-on', '1', { timeout: 6000 }); // shown afresh, so they do not hide by themselves under the tap
     await reveal(page);
     await page.waitForTimeout(400);
     await page.touchscreen.tap(195, 300);

@@ -30,10 +30,13 @@ export async function checkLibrary(page: Page, kind: Kind) {
   expect(seen.saved).not.toMatch(/plex-server-token|jf-token-1|emby-token-1|test-pass/);
 }
 /** Opens the player on a film, in any of the designs. */
-export const openFilm = (page: Page, name: string) => page.evaluate((title) => {
-  const w = window as W, film = w.__relayLive.movies.find((m: any) => m.title.startsWith(title));
-  w.__relayPlayer.design().setState({ player: { live: false, kind: 'movie', title: film.title, sid: film.sid, ext: film.ext, sub: 'Movie' }, paused: false, vodPct: 0 });
-}, name);
+export async function openFilm(page: Page, name: string) {
+  await page.waitForFunction(() => !!(window as W).__relayPlayer?.design()); // after a restart the saved library is there before the screen
+  await page.evaluate((title) => {
+    const w = window as W, film = w.__relayLive.movies.find((m: any) => m.title.startsWith(title));
+    w.__relayPlayer.design().setState({ player: { live: false, kind: 'movie', title: film.title, sid: film.sid, ext: film.ext, sub: 'Movie' }, paused: false, vodPct: 0 });
+  }, name);
+}
 /** Plays a film for real: the picture must move. */
 export async function playFilm(page: Page) {
   await openFilm(page, 'Harbor Lights');

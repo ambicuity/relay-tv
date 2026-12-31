@@ -50,7 +50,7 @@ test('a look chosen before the first playlist is still there once one is added',
   await page.reload(); await waitForBoot(page); await expect.poll(async () => (await prefs(page))[1]).toBe('#30d158'); await app.close();
 });
 test('cancelled, and waiting for approval: said on the page, nothing unlocked; restore works', async () => {
-  for (const [how, says] of [['cancelled', ''], ['deferred', 'Waiting for approval']]) {
+  for (const [how, says] of [['cancelled', 'didn’t finish'], ['deferred', 'Waiting for approval']]) {
     const { app, page } = await launch(dir(), how); await openTab(page, 'General'); await settings(page).getByText('Get Relay Pro', { exact: true }).click(); await sale(page).getByRole('button', { name: 'Get Relay Pro for $0.99' }).click();
     await expect(sale(page).getByRole('button', { name: 'Get Relay Pro for $0.99' })).toBeEnabled(); await expect(sale(page).getByRole('status')).toContainText(says);
     if (how === 'cancelled') { await sale(page).getByRole('button', { name: 'Restore purchase' }).click(); await expect(sale(page).getByText('Congratulations, you’re Pro')).toBeVisible(); }

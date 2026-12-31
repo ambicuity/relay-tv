@@ -39,9 +39,18 @@ test.describe('iPhone Relay Pro page', () => {
       await row(page, 'Relay Pro').click(); await expect(paywall(page).getByText(GONE)).toBeVisible(); // to look at again
     });
 
-    test('a cancelled purchase goes back to the offer without a word', async ({ page }) => {
+    test('a purchase Apple reports as cancelled goes back to the offer and says what to try', async ({ page }) => {
       await show(page, { slowBuy: true }); await buyButton(page).click(); await page.evaluate(() => (window as W).__finish({}));
-      await expect(buyButton(page)).toBeEnabled(); await expect(paywall(page).getByRole('status')).toHaveText('');
+      await expect(buyButton(page)).toBeEnabled(); await expect(paywall(page).getByRole('status')).toContainText('didn’t finish');
+      await buyButton(page).click(); await expect(paywall(page).getByRole('status')).toHaveText(''); // a new try starts clean
+      await page.evaluate(() => (window as W).__fire('shop.owned', { owned: true })); await expect(paywall(page).getByText(GONE)).toBeVisible(); // paid after all
+    });
+
+    test('a purchase the App Store never answers says what to do', async ({ page }) => {
+      await show(page, { slowBuy: true }); await page.clock.install(); await buyButton(page).click(); await page.clock.fastForward(10_000); await expect(paywall(page).getByRole('status')).toHaveText('');
+      await page.clock.fastForward(25_000); await expect(paywall(page).getByRole('status')).toContainText('close Relay TV completely');
+      await paywall(page).getByRole('button', { name: 'Close' }).click(); await page.clock.runFor(1000); await row(page, 'Get Relay Pro').click(); await expect(paywall(page).getByRole('status')).toContainText('close Relay TV completely'); // still there when opened again
+      await page.evaluate(() => (window as W).__finish({ owned: true })); await expect(paywall(page).getByText(GONE)).toBeVisible(); await expect(paywall(page).getByRole('status')).toHaveText('');
     });
 
     test('a refused purchase says why on the page and can be tried again', async ({ page }) => {

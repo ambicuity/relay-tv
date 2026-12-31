@@ -1,4 +1,5 @@
 import Capacitor
+import OSLog
 import StoreKit
 
 /// Relay Pro, the one-time purchase (shell/pro-store.js), its app icons, and Apple's rating question. Apple's signed
@@ -13,6 +14,7 @@ final class RelayPurchasePlugin: CAPPlugin, CAPBridgedPlugin {
     static let productId = "com.relaytv.mobile.removeads"
     /// The same list as shell/pro-looks.js.
     private static let icons = ["Standard", "Blue", "Purple", "Pink", "Sunset", "Green", "Light", "Night"]
+    private static let log = Logger(subsystem: "com.relaytv.mobile", category: "purchase")
     private var updates: Task<Void, Never>?
 
     override func load() {
@@ -41,30 +43,55 @@ final class RelayPurchasePlugin: CAPPlugin, CAPBridgedPlugin {
     }
     @objc func price(_ call: CAPPluginCall) {
         Task {
-            let product = try? await Product.products(for: [Self.productId]).first
-            call.resolve(["price": product?.displayPrice ?? ""])
+            do {
+                call.resolve(["price": try await Product.products(for: [Self.productId]).first?.displayPrice ?? ""])
+            } catch {
+                Self.log.error("price: \(Self.describe(error), privacy: .public)")
+                call.resolve(["price": ""])
+            }
         }
     }
     @objc func buy(_ call: CAPPluginCall) {
         Task { @MainActor in
             do {
                 guard let product = try await Product.products(for: [Self.productId]).first else { call.reject("This purchase is not available in the App Store right now."); return }
-                switch try await product.purchase() {
+                switch try await self.pay(for: product) {
                 case .success(.verified(let transaction)):
                     await transaction.finish()
                     UINotificationFeedbackGenerator().notificationOccurred(.success)
                     call.resolve(["owned": true])
                 case .success(.unverified): call.reject("The App Store could not confirm this purchase.")
                 case .pending: call.resolve(["isPending": true])
-                case .userCancelled: call.resolve([:])
-                @unknown default: call.resolve([:])
+                case .userCancelled:
+                    // Apple also answers this when its own sign-in fails, or when the payment went through after a detour.
+                    Self.log.notice("buy: the App Store answered cancelled")
+                    call.resolve(["owned": await Self.isOwned()])
+                @unknown default: call.resolve(["owned": await Self.isOwned()])
                 }
-            } catch { call.reject(error.localizedDescription) }
+            } catch {
+                Self.log.error("buy: \(Self.describe(error), privacy: .public)")
+                call.reject(Self.describe(error))
+            }
         }
+    }
+    /// Apple's payment sheet needs a window to open in; left to itself iOS may pick none and answer "cancelled".
+    @MainActor private func pay(for product: Product) async throws -> Product.PurchaseResult {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        if #available(iOS 17.0, *), let scene = webView?.window?.windowScene ?? scenes.first(where: { $0.activationState == .foregroundActive }) {
+            return try await product.purchase(confirmIn: scene)
+        }
+        return try await product.purchase()
+    }
+    /// Apple's words, with the code that tells what really happened.
+    private static func describe(_ error: Error) -> String {
+        var cause = error
+        if case StoreKitError.systemError(let inner) = error { cause = inner }
+        let code = cause as NSError
+        return "\(error.localizedDescription) (\(code.domain) \(code.code))"
     }
     @objc func restore(_ call: CAPPluginCall) {
         Task {
-            do { try await AppStore.sync() } catch StoreKitError.userCancelled { call.resolve(["isCancelled": true]); return } catch { call.reject(error.localizedDescription); return }
+            do { try await AppStore.sync() } catch StoreKitError.userCancelled { call.resolve(["isCancelled": true]); return } catch { call.reject(Self.describe(error)); return }
             call.resolve(["owned": await Self.isOwned()])
         }
     }

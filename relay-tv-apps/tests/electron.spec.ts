@@ -181,9 +181,9 @@ test.describe('Relay TV desktop — Electron app', () => {
     // The light bar shows what is really loaded (ahead of the playhead), and tags/length are real.
     const progress = () => page.evaluate(() => { const v = (window as any).__relayDesign.findRoot((c: any) => typeof c.playVod === 'function').renderVals().player; return { buf: parseFloat(v.buf), pct: parseFloat(v.pct), tags: v.tags, right: v.right }; });
     await expect.poll(async () => { const b = await progress(); return b.buf > b.pct; }, { timeout: 20_000 }).toBe(true);
+    await expect.poll(async () => (await progress()).tags, { timeout: 20_000 }).toContain('SD'); // read from the file in the background
     const shown = await progress();
     expect(shown.tags).not.toContain('4K');
-    expect(shown.tags).toContain('SD');
     expect(shown.right).toMatch(/^−1:\d\d$/);
     // Drag the real seek bar with the mouse: the bar and tooltip follow, the stream seeks on release.
     await page.mouse.move(700, 450);

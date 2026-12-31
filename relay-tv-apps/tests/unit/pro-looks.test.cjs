@@ -20,6 +20,9 @@ test('the lists agree everywhere: settings, iPhone icon sets, Mac', () => {
   const swift = fs.readFileSync(path.join(ROOT, 'mobile/ios/App/App/RelayPurchasePlugin.swift'), 'utf8'); assert.equal(ids(JSON.parse(/let icons = (\[[^\]]*\])/.exec(swift)[1])), ids(L.ICONS));
   assert.match(fs.readFileSync(path.join(ROOT, 'mobile/ios/App/App.xcodeproj/project.pbxproj'), 'utf8'), /INCLUDE_ALL_APPICON_ASSETS = YES/);
 });
+test('the iPhone app tells Apple which window the payment sheet belongs to', () => {
+  const swift = fs.readFileSync(path.join(ROOT, 'mobile/ios/App/App/RelayPurchasePlugin.swift'), 'utf8'); assert.match(swift, /purchase\(confirmIn: scene\)/);
+});
 test('only the first theme and icon are free, and orange changes no variable', () => {
   assert.equal(L.THEMES.filter((t) => L.isFree(L.THEMES, t.id)).map((t) => t.id).join(), 'Orange'); assert.ok(L.isFree(L.ICONS, 'Standard') && !L.isFree(L.ICONS, 'Night'));
   assert.deepEqual({ ...L.variables(L.THEMES[0], true) }, {}); assert.equal(L.variables(L.theme('Blue'), false)['--ix-accent'], '#0a84ff'); assert.equal(L.theme('nothing').id, 'Orange');

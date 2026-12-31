@@ -5,11 +5,13 @@
 (function () {
   'use strict';
   var TEXT_MS = 340, TEXT_WAIT_MS = 380, LEAVE_MS = 220, EASE = 'cubic-bezier(.32,.72,0,1)';
-  var SWEEP_MS = 95, SWEEP_WAIT_MS = 420, CONFETTI_WAIT_MS = 900, CONFETTI_MS = 1500, CONFETTI = 44;
+  var SWEEP_MS = 95, SWEEP_WAIT_MS = 420, CONFETTI_WAIT_MS = 900, CONFETTI_MS = 1500, CONFETTI = 44, SILENCE_MS = 30000;
   var GAINS = [['tv-minimal-play', 'No ads in the iPhone app'], ['palette', 'Every theme: eight colours, light or dark'], ['layout-grid', 'Every app icon'], ['receipt', 'One payment, no subscription'], ['smartphone', 'Works on your iPhone and Mac']];
   var OFFER = { title: 'Relay Pro', text: 'Pay once for every theme and app icon, and no ads.' };
   var DONE = { title: 'Congratulations, you’re Pro', text: 'Every theme and app icon is yours, and the iPhone app shows no ads. Restore it for free on your iPhone and Mac with the same Apple Account.' };
   var NO_PRICE = 'The App Store isn’t answering. Check your connection and try again.';
+  var STOPPED = 'The purchase didn’t finish. If you didn’t cancel it, check that you’re signed in to the App Store, then try again.';
+  var SILENT = 'Still waiting for the App Store. If you’re paying now, carry on. If no App Store window is showing, close Relay TV completely, open it again and try once more.';
   var RAYS = Array.from({ length: 12 }, function (_, i) { return '<line x1="50" y1="14" x2="50" y2="4" transform="rotate(' + i * 30 + ' 50 50)"/>'; }).join('');
   var SHELF = '<div class="ixb-shelf"><i></i><i></i><i></i></div>';
   var PAGE = '<div class="ix-dim"></div>' +
@@ -22,7 +24,7 @@
       '<div class="ixb-foot"><div class="ixb-note" role="status"></div><button type="button" class="ixb-buy"><i class="ixb-wait"></i><span></span></button><button type="button" class="ixb-restore">Restore purchase</button></div>' +
       '<button type="button" class="ix-back ixb-close" aria-label="Close"></button><div class="ixb-party" aria-hidden="true"></div>' +
     '</div>';
-  var root = null, giveBack = null, host = null, phase = '', note = '', pending = ''; // pending: the request under way, which outlives a closed page
+  var root = null, giveBack = null, host = null, phase = '', note = '', pending = '', isSilent = false; // pending: the request under way, which outlives a closed page
 
   function find(selector) { return root.querySelector(selector); }
   function iconOf(name) { var i = document.createElement('div'), url = 'url("' + host.ui.icon(name) + '")'; i.className = 'ix-i'; i.style.webkitMaskImage = url; i.style.maskImage = url; return i; }
@@ -90,15 +92,16 @@
 
   /** Runs one request to the App Store. Whoever closed the page meanwhile still hears how it ended. */
   function ask(waiting, request, answer) {
-    pending = waiting; go(waiting);
+    pending = waiting; isSilent = false; go(waiting);
+    var silence = setTimeout(function () { isSilent = true; if (root && phase === waiting) go(waiting, SILENT); }, SILENCE_MS);
     request().then(answer, function (e) { return (e && e.message) || 'The App Store could not finish this. Try again later.'; }).then(function (message) {
-      pending = '';
+      clearTimeout(silence); pending = ''; isSilent = false;
       if (!root) { if (message || host.isOwned()) host.tell(message || 'Relay Pro is active. Thank you!'); return; }
       if (host.isOwned()) return update();
       go('offer', message);
     });
   }
-  function buy() { ask('buying', host.buy, function (r) { return r.isPending ? 'Waiting for approval. Relay Pro starts as soon as the purchase is approved.' : ''; }); }
+  function buy() { ask('buying', host.buy, function (r) { return r.isPending ? 'Waiting for approval. Relay Pro starts as soon as the purchase is approved.' : r.owned ? '' : STOPPED; }); }
   function restore() { ask('restoring', host.restore, function (r) { return r.owned || r.isCancelled ? '' : 'No earlier purchase found for this Apple Account.'; }); }
 
   function close() {
@@ -115,7 +118,7 @@
     find('.ix-dim').addEventListener('click', close); find('.ixb-close').addEventListener('click', close);
     find('.ixb-buy').addEventListener('click', function () { var run = action().run; if (run) run(); }); find('.ixb-restore').addEventListener('click', function () { if (phase === 'done') close(); else restore(); });
     document.body.appendChild(root);
-    if (host.isOwned()) finish(true); else { go(pending || 'offer'); if (!host.price() && !host.isPricing()) host.loadPrice(); }
+    if (host.isOwned()) finish(true); else { go(pending || 'offer', isSilent ? SILENT : ''); if (!host.price() && !host.isPricing()) host.loadPrice(); }
     giveBack = window.__relayPro.holdFocus(root, close); find('.ixb').focus({ preventScroll: true });
   }
   window.__relayProPage = Object.freeze({ open: open, update: update });

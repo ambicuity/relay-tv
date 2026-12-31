@@ -81,15 +81,15 @@ test.describe('iPhone ads', () => {
   test('a late answer from before a purchase does not take it back', async ({ page }) => {
     await open(page); await openSettings(page);
     await page.evaluate(() => { const w = window as W; w.__late = true; w.__fire('app.appStateChange', { isActive: false }); w.__fire('app.appStateChange', { isActive: true }); });
-    await row(page, 'Remove ads').click(); await buyButton(page).click(); await expect(row(page, 'Ads removed')).toBeVisible();
-    await page.evaluate(() => (window as W).__answer()); await page.waitForTimeout(300); await expect(row(page, 'Ads removed')).toBeVisible();
+    await row(page, 'Get Relay Pro').click(); await buyButton(page).click(); await expect(row(page, 'Active')).toBeVisible();
+    await page.evaluate(() => (window as W).__answer()); await page.waitForTimeout(300); await expect(row(page, 'Active')).toBeVisible();
   });
 
   test('buying removes every ad at once and stays after a restart', async ({ page }) => {
     await open(page); await expect.poll(() => room(page)).toBe(84);
-    await openSettings(page); await expect(row(page, 'Remove ads')).toContainText('$0.99');
-    await row(page, 'Remove ads').click(); await buyButton(page).click(); await paywall(page).getByRole('button', { name: 'Done' }).click();
-    await expect.poll(() => room(page)).toBe(0); await expect(row(page, 'Ads removed')).toBeVisible(); await expect(row(page, 'One hour without ads')).toHaveCount(0);
+    await openSettings(page); await expect(row(page, 'Get Relay Pro')).toContainText('$0.99');
+    await row(page, 'Get Relay Pro').click(); await buyButton(page).click(); await paywall(page).getByRole('button', { name: 'Done' }).click();
+    await expect.poll(() => room(page)).toBe(0); await expect(row(page, 'Active')).toBeVisible(); await expect(row(page, 'One hour without ads')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('relay.adfree.v1'))).toBe('1');
     await watchVideo(page, 600e3); expect((await calls(page)).filter((x) => x === 'full:break')).toEqual([]);
   });
@@ -122,7 +122,7 @@ test.describe('iPhone ads', () => {
     await page.addInitScript(() => localStorage.setItem('relay.profiles.v1', JSON.stringify({ profiles: [{ id: 'p1', name: 'Kid', avatar: 0, kids: true, createdAt: 1 }], active: 'p1', ask: false })));
     await open(page); await page.waitForTimeout(1200);
     expect((await calls(page)).filter((x) => /start|banner|full/.test(x))).toEqual([]);
-    await openSettings(page); await expect(row(page, 'General')).toBeVisible(); await expect(row(page, 'Remove ads')).toHaveCount(0);
+    await openSettings(page); await expect(row(page, 'General')).toBeVisible(); await expect(row(page, 'Get Relay Pro')).toHaveCount(0);
   });
 
   test('the rating question follows good videos instead of an ad, once; the row opens the review page', async ({ page }) => {

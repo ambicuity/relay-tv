@@ -15,7 +15,7 @@
 
   var FORMAT = 'relay-tv-backup', VERSION = 1, ITERATIONS = 250000;
   var MIN_PASSPHRASE = 8, MAX_FILE_BYTES = 20 * 1024 * 1024;
-  var EXCLUDED = [/^relay\.secret\./, /^relay\.vpn\./, /^relay\.mobile\.downloads/, /^relay\.error-reports/, /^relay\.onboarding/];
+  var EXCLUDED = [/^relay\.secret\./, /^relay\.vpn\./, /^relay\.mobile\.downloads/, /^relay\.error-reports/, /^relay\.onboarding/, /^relay\.(adfree|ads|mac)\./];
 
   function included(key) { return /^relay\./.test(key) && !EXCLUDED.some(function (re) { return re.test(key); }); }
   function cryptoApi() { var c = (typeof globalThis !== 'undefined' && globalThis.crypto) || null; if (!c || !c.subtle) throw new Error('Encryption is not available on this device.'); return c; }

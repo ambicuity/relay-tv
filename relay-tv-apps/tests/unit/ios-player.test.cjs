@@ -43,13 +43,13 @@ test('the picture is split into back, middle and forward', () => {
 
 test('settings: defaults, only offered values, kept after a relaunch', () => {
   const disk = storage(), p = Prefs.create(disk);
-  assert.equal(p.get('theme'), 'Light');
+  assert.equal(p.get('theme'), 'System');
   assert.equal(p.get('update'), 'Daily');
   p.set('theme', 'Dark'); p.set('launch', 'Live TV'); p.set('cleanNames', true);
   p.set('theme', 'Purple'); p.set('nonsense', 1); p.set('groupSimilar', 'yes');
   const again = Prefs.create(disk);
   assert.deepEqual([again.get('theme'), again.get('launch'), again.get('cleanNames'), again.get('groupSimilar'), again.get('nonsense')], ['Dark', 'Live TV', true, false, undefined]);
-  assert.equal(Prefs.create(storage({ [Prefs.KEY]: '{broken' })).get('theme'), 'Light');
+  assert.equal(Prefs.create(storage({ [Prefs.KEY]: '{broken' })).get('theme'), 'System');
 });
 
 test('a user agent is one printable line, or the app’s own', () => {

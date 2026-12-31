@@ -12,6 +12,9 @@ files:
   - main.cjs
   - store.cjs
   - tool-process.cjs
+  - purchase.cjs
+  - receipt.cjs
+  - pro-icons/*
   - preload.cjs
   - provider.cjs
   - storage.cjs

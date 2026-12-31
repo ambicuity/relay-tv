@@ -36,7 +36,7 @@
     var all = D().channels(), same = all.filter(function (x) { return x.ci === ch.ci; }), list = same.length > 1 ? same : all, at = Math.max(0, list.indexOf(ch));
     var from = Math.max(0, Math.min(at - 3, list.length - CHANNELS)), rows = D().rows(c, list.slice(from, from + CHANNELS));
     var now = D().rows(c, [ch])[0];
-    return { title: now.now || now.name, sub: now.now ? now.name : '', tag: L.liveCats[ch.ci] || '', channels: rows.map(function (r) { return Object.assign({}, r, { rowBg: r.i === ch.i ? 'rgba(255,159,10,.26)' : 'var(--ixp-card)' }); }), listTitle: 'Channels', fav: { kind: 'channels', sid: ch.sid } };
+    return { title: now.now || now.name, sub: now.now ? now.name : '', tag: L.liveCats[ch.ci] || '', channels: rows.map(function (r) { return Object.assign({}, r, { rowBg: r.i === ch.i ? 'rgba(var(--ix-accent-rgb),.26)' : 'var(--ixp-card)' }); }), listTitle: 'Channels', fav: { kind: 'channels', sid: ch.sid } };
   }
   function title(c, p) {
     var isEpisode = p.kind === 'episode' || !!p.seriesId, kind = isEpisode ? 'series' : 'movie', item = D().titleById(kind, isEpisode ? p.seriesId : p.sid);

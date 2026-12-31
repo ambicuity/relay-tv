@@ -1,4 +1,4 @@
-/* The "Remove ads" page of the iPhone app (shell/ios-paywall.js), in the theme of shell/ios-ui.css.
+/* The Relay Pro page (shell/pro-page.js), in the theme of shell/ios-ui.css; the Mac's part is in shell/mac-pro.css.
    --ixb-ad is the height of the ad on the little phone: what the screen gains when it is gone;
    --ixb-down is how far the phone comes down then, into the place of the list. */
 .ixb-root { position: fixed; inset: 0; z-index: 2000; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
@@ -20,14 +20,15 @@
 .ixb-shelf:nth-child(3) i { background: linear-gradient(200deg, #4a6596, #1b2744); } .ixb-shelf:nth-child(3) i:nth-child(2) { background: linear-gradient(160deg, #d9b04a, #86561a); } .ixb-shelf:nth-child(3) i:nth-child(3) { background: linear-gradient(170deg, #a34a56, #471a26); }
 .ixb-shelf:nth-child(4) i { background: linear-gradient(170deg, #5a8a5f, #20392a); } .ixb-shelf:nth-child(4) i:nth-child(2) { background: linear-gradient(200deg, #c4646b, #5d2333); } .ixb-shelf:nth-child(4) i:nth-child(3) { background: linear-gradient(160deg, #5c86b8, #1f3557); }
 .ixb-tabs { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 26px; display: flex; align-items: center; justify-content: space-around; border-radius: 13px; background: rgb(var(--ix-glass)); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
-.ixb-tabs b { width: 9px; height: 9px; border-radius: 3px; background: var(--ix-off); } .ixb-tabs b:first-child { background: var(--ix-accent); }
+.ixb-tabs b { width: 9px; height: 9px; border-radius: 3px; background: var(--ix-off); } .ixb-tabs b:first-child { background: var(--ix-accent); transition: background .14s; }
 .ixb-ad { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ixb-ad); box-sizing: border-box; display: flex; align-items: center; gap: 7px; padding: 0 16px 3px; background: var(--ix-press); transform-origin: 12% 100%; }
 .ixb-ad em { padding: 1px 4px; border-radius: 3px; background: var(--ix-grey); color: var(--ix-press); font: 600 9px/12px -apple-system, BlinkMacSystemFont, sans-serif; } .ixb-ad span { flex: 1; height: 6px; border-radius: 3px; background: var(--ix-off); } .ixb-ad u { width: 38px; height: 17px; border-radius: 5px; background: var(--ix-grey); }
 .ixb-seal { position: absolute; left: 50%; bottom: -46px; width: 100px; height: 100px; margin-left: -50px; overflow: visible; visibility: hidden; }
-.ixb-seal circle { fill: var(--ix-accent); stroke: var(--ix-bg); stroke-width: 5; transform-origin: 50px 50px; }
+.ixb-seal circle { fill: var(--ix-accent); stroke: var(--ix-bg); stroke-width: 5; transform-origin: 50px 50px; transition: fill .14s; }
 .ixb-tick { fill: none; stroke: var(--ix-ink); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
 .ixb-rays { stroke: var(--ix-accent); stroke-width: 3.5; stroke-linecap: round; opacity: 0; transform-origin: 50px 50px; }
 
+.ixb-party { position: absolute; z-index: 2; width: 0; height: 0; pointer-events: none; } .ixb-party i { position: absolute; left: -4px; top: -6px; width: 8px; height: 13px; border-radius: 2px; } .ixb-party .ixb-dot { width: 9px; height: 9px; border-radius: 50%; }
 /* ---- words and buttons ---- */
 .ixb-words { max-width: 440px; margin: 0 auto; padding: 0 26px 18px; box-sizing: border-box; }
 .ixb-old { position: absolute; left: 0; right: 0; top: calc(clamp(120px, 31vh, 272px) + 40px); pointer-events: none; }

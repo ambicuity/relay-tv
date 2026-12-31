@@ -30,9 +30,9 @@ test('a user agent is one line of plain text', () => {
 });
 
 test('a damaged record falls back to the defaults, field by field', () => {
-  assert.equal(Prefs.create(memory('{oops')).get('theme'), 'Light');
+  assert.equal(Prefs.create(memory('{oops')).get('theme'), 'System');
   const prefs = Prefs.create(memory(JSON.stringify({ theme: 'Neon', epgStyle: 'Greyscale' })));
-  assert.equal(prefs.get('theme'), 'Light'); assert.equal(prefs.get('epgStyle'), 'Greyscale');
+  assert.equal(prefs.get('theme'), 'System'); assert.equal(prefs.get('epgStyle'), 'Greyscale');
 });
 
 test('playlists are out of date after the chosen time, never with Never', () => {

@@ -8,7 +8,7 @@
   var UPDATE_HOURS = { Never: Infinity, 'Every launch': 0, Daily: 24, 'Every 3 days': 72, Weekly: 168 };
   // The first choice is the default. A boolean stands for an on/off setting, a string for free text.
   var CHOICES = Object.freeze({
-    theme: ['Light', 'Dark', 'System'], update: ['Daily', 'Every 3 days', 'Weekly', 'Every launch', 'Never'], launch: ['Home', 'Live TV', 'Series', 'Movies', 'Last watched channel'],
+    theme: ['System', 'Light', 'Dark'], accent: ['Orange', 'Blue', 'Purple', 'Pink', 'Red', 'Yellow', 'Green', 'Graphite'], appIcon: ['Standard', 'Blue', 'Purple', 'Pink', 'Sunset', 'Green', 'Light', 'Night'], update: ['Daily', 'Every 3 days', 'Weekly', 'Every launch', 'Never'], launch: ['Home', 'Live TV', 'Series', 'Movies', 'Last watched channel'],
     epgStyle: ['Colorful', 'Greyscale'], streamFormat: ['Automatic', 'M3U8', 'TS'], captionStyle: ['Box', 'Outline'], audioLang: ['Automatic', 'English', 'French', 'Spanish', 'German', 'Italian', 'Portuguese', 'Arabic', 'Turkish', 'Russian', 'Hindi'],
   });
   var DEFAULTS = Object.freeze(Object.assign({ cleanNames: false, groupSimilar: false, epgAuto: true, nextButton: true, traktSync: true, zapDelay: 0, userAgent: '' }, Object.keys(CHOICES).reduce(function (all, k) { all[k] = CHOICES[k][0]; return all; }, {})));

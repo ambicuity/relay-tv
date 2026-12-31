@@ -20,6 +20,15 @@ contextBridge.exposeInMainWorld('relayShell', Object.freeze({
     set: (mode) => ipcRenderer.invoke('relay:display', 'set', Number(mode && mode.id)),
     reset: () => ipcRenderer.invoke('relay:display', 'reset'),
   }) }),
+  // Relay Pro, sold by the App Store (desktop/purchase.cjs), and its Dock icons.
+  ...(isStoreBuild ? { pro: Object.freeze({
+    status: () => ipcRenderer.invoke('relay:pro', 'status'),
+    price: () => ipcRenderer.invoke('relay:pro', 'price'),
+    buy: () => ipcRenderer.invoke('relay:pro', 'buy'),
+    restore: () => ipcRenderer.invoke('relay:pro', 'restore'),
+    setIcon: (name) => ipcRenderer.invoke('relay:pro', 'icon', String(name)),
+    onOwned: (handler) => { ipcRenderer.on('relay:pro-owned', (_e, owned) => handler({ owned: !!owned })); },
+  }) } : {}),
   // Playlist provider (Xtream Codes) and the imported catalog, handled in the main process.
   provider: Object.freeze({
     connect: (cfg) => ipcRenderer.invoke('relay:provider', 'connect', cfg),

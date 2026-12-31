@@ -1,4 +1,4 @@
-// What the iPhone's app settings do: theme and guide colours, the first screen after opening the app,
+// What the iPhone's app settings do: theme, app icon and guide colours, the first screen after opening the app,
 // updating the playlist and guide by themselves, preferred audio, and the user agent. Values: shell/ios-prefs.js.
 (function () {
   'use strict';
@@ -6,14 +6,32 @@
   var UPDATE_AFTER_MS = 20000, RETURN_MS = 3000, CODES = { English: 'en', French: 'fr', Spanish: 'es', German: 'de', Italian: 'it', Portuguese: 'pt', Arabic: 'ar', Turkish: 'tr', Russian: 'ru', Hindi: 'hi' };
   var ALIASES = { en: 'eng', fr: 'fra|fre', es: 'spa', de: 'deu|ger', it: 'ita', pt: 'por', ar: 'ara', tr: 'tur', ru: 'rus', hi: 'hin' };
   var root = null, dark = window.matchMedia('(prefers-color-scheme: dark)'), chosenFor = '', prepared = null, isUpdating = false;
+  var THEMED = ['--ix-accent', '--ix-accent-rgb', '--ix-link', '--ix-ink', '--ix-now', '--ix-now-past', '--ix-rest', '--ix-lifted', '--ix-chip'];
   function O() { return window.__relayIosPrefs; }
 
   // ---- look ----------------------------------------------------------------------------------------
+  function L() { return window.RelayProLooks; }
   function isDark() { var t = O().get('theme'); return t === 'Dark' || t === 'System' && dark.matches; }
   function look() {
     var el = document.documentElement.classList;
     el.toggle('ix-night', isDark()); el.toggle('ix-plain-guide', O().get('epgStyle') === 'Greyscale');
-    if (root) root.setState({});
+    var theme = L().theme(O().get('accent')), vars = L().variables(theme, isDark()), style = document.documentElement.style;
+    THEMED.forEach(function (name) { if (vars[name]) style.setProperty(name, vars[name]); else style.removeProperty(name); });
+    if (root) { root.acc = function () { return theme.color; }; root.setState({}); }
+  }
+  var isIconSet = false;
+  /** Without Relay Pro only the free look stays: also after a refund. */
+  function keepFree(shop) {
+    if (!window.__relayPro.isChecked()) return;
+    if (window.__relayPro.isUnlocked()) { if (!isIconSet && shop && O().get('appIcon') !== 'Standard') { isIconSet = true; setIcon(shop, O().get('appIcon')).catch(function (e) { console.warn('[relay-ios] icon', e && e.message); }); } return; } // after a restored backup
+    ['theme', 'accent'].forEach(function (key) { O().set(key, window.RelayIosPrefs.DEFAULTS[key]); });
+    if (O().get('appIcon') !== 'Standard') setIcon(shop, 'Standard').catch(function (e) { console.warn('[relay-ios] icon', e && e.message); });
+  }
+  function setIcon(shop, id) { return (shop ? shop.setIcon({ name: id }) : Promise.resolve()).then(function () { O().set('appIcon', id); }); }
+  /** What "Themes and icons" (shell/pro-picker.js) reads and changes. */
+  function looks(shop) {
+    window.__relayPro.onChange(function () { keepFree(shop); });
+    return { theme: function () { return O().get('accent'); }, setTheme: function (id) { O().set('accent', id); }, icon: function () { return O().get('appIcon'); }, setIcon: function (id) { return setIcon(shop, id); } };
   }
   look(); dark.addEventListener('change', look);
 
@@ -81,9 +99,9 @@
   setInterval(function () { if (root && root.state.player) audio(); else chosenFor = ''; }, 500);
 
   function install(c) {
-    if (root) return; root = c;
-    O().onChange(function (key) { if (key === 'theme' || key === 'epgStyle') look(); else c.setState({}); });
+    if (root) return; root = c; look();
+    O().onChange(function (key) { if (key === 'theme' || key === 'epgStyle' || key === 'accent') look(); else c.setState({}); });
     setTimeout(function () { launch(c); }, 0); setTimeout(function () { update(c); }, UPDATE_AFTER_MS);
   }
-  window.__relayIosOptions = Object.freeze({ install: install, isDark: isDark, matches: matches });
+  window.__relayIosOptions = Object.freeze({ install: install, looks: looks, isDark: isDark, matches: matches });
 })();

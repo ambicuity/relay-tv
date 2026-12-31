@@ -18,7 +18,7 @@
   var DEFAULT_ID = 'p1';
   var MAX_PROFILES = 4, MAX_NAME = 20, AVATARS = 8;
   // Data that belongs to a person. The library key is split: playlists stay shared (see mergeLibrary).
-  var PER_PROFILE = ['relay.progress.v1', 'relay.progress.pending.v1', 'relay.player.v1', 'relay.continue.v1', 'relay.phone.v1'];
+  var PER_PROFILE = ['relay.progress.v1', 'relay.progress.pending.v1', 'relay.player.v1', 'relay.continue.v1', 'relay.phone.v1', 'relay.look.v1'];
   var LIBRARY_KEY = 'relay.library.v1';
   var LIBRARY_PERSONAL = ['desktop', 'mobile'];
   var KIDS = /\b(kids?|child(ren)?|enfants?|ni[nñ]os|kinder|bambini|cartoons?|toons?|family|famil(le|ia)|disney|junior|bab(y|ies)|nick(elodeon)?|pixar|animation|animated|jeunesse)\b/i;

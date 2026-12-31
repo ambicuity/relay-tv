@@ -55,6 +55,14 @@
   function clear() { try { localStorage.removeItem(STORAGE_KEY); } catch (err) { console.warn(TAG + ' cannot clear saved library', err); } }
   var isDesktop = function (root) { return Array.isArray(root.state.playlists); };
 
+  // The look is kept beside the library: it can be chosen before there is a playlist, and stays when one is added.
+  var LOOK_KEY = 'relay.look.v1';
+  function look() { try { return preferences(JSON.parse(localStorage.getItem(LOOK_KEY))); } catch (err) { return {}; } }
+  function saveLook(prefs) {
+    var p = preferences(prefs), next = {}; ['theme', 'accent'].forEach(function (k) { if (p[k]) next[k] = p[k]; });
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify(next)); } catch (err) { console.warn(TAG + ' cannot save the look', err); }
+  }
+
   function freshPatch(root, playlists) {
     // Continue Watching shows real progress now (shell/progress.js; catalog-ui.js hides it while empty).
     if (isDesktop(root)) {
@@ -76,7 +84,7 @@
   function restore(root, lib) {
     var patch = freshPatch(root, lib.playlists), d = lib.desktop;
     if (isDesktop(root) && d) {
-      patch.prefs = Object.assign({}, root.state.prefs, preferences(d.prefs));
+      patch.prefs = Object.assign({}, root.state.prefs, look(), preferences(d.prefs));
       if (typeof d.sidebar === 'boolean') patch.sidebar = d.sidebar;
       var defaults = patch.sections || [];
       // Save only IDs/visibility, then merge into current definitions (including new sections).
@@ -91,6 +99,7 @@
     root.__relayRestoring = true;
     try { root.setState(patch); } finally { root.__relayRestoring = false; }
     installPersistence(root);
+    if (window.__relayMacPro) window.__relayMacPro.keepFree();
   }
   function snapshot(root, previous) {
     var live = window.__relayLive, s = root.state, d = previous.desktop || {};
@@ -114,6 +123,7 @@
       var after = root.state;
       if (root.__relayRestoring || before === after) return result;
       if (before.favs === after.favs && before.watch === after.watch && before.prefs === after.prefs && before.sections === after.sections && before.sidebar === after.sidebar && before.playlists === after.playlists) return result;
+      if (before.prefs !== after.prefs) saveLook(after.prefs);
       var lib = load();
       if (!lib) return result;
       // An import may already have committed the next provider before reload.
@@ -157,7 +167,10 @@
       if (window.__relayCatalogUnavailable) lib = lib || withProvider(null, live.playlist, live.counts, live.libraryId, live.replacesLibrary);
       else { lib = withProvider(lib, live.playlist, live.counts, live.libraryId, live.replacesLibrary); save(lib); }
     }
-    if (!lib) return false;
+    if (!lib) {
+      if (isDesktop(root)) { root.setState(function (s) { return { prefs: Object.assign({}, s.prefs, look()) }; }); installPersistence(root); }
+      return false;
+    }
     if (!isDesktop(root) && window.__relayMobilePlaylists) window.__relayMobilePlaylists.splice.apply(window.__relayMobilePlaylists, [0, window.__relayMobilePlaylists.length].concat(lib.playlists));
     restore(root, lib);
     return true;

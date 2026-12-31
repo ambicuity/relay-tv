@@ -233,9 +233,9 @@ test.describe('Relay TV iPhone front end (390×844)', () => {
     await more(page).click();
     const settings = screen(page, 'Settings');
     const labels = await settings.locator('.ix-label').evaluateAll((all) => all.map((x) => (x as HTMLElement).innerText.trim()));
-    expect(labels).toEqual(['Sansat', 'Add playlist', 'General', 'Profiles', 'User interface', 'Video player', 'Backup', 'EPG', 'Trakt', 'Subtitles and metadata', 'Help', 'Changelog', 'Rate the app', 'Acknowledgements', 'Terms and Conditions']);
+    expect(labels).toEqual(['Sansat', 'Add playlist', 'Themes and icons', 'General', 'Profiles', 'User interface', 'Video player', 'Backup', 'EPG', 'Trakt', 'Subtitles and metadata', 'Help', 'Changelog', 'Rate the app', 'Acknowledgements', 'Terms and Conditions']);
     await expect(settings).not.toContainText(/VPN|DVR|Simkl|MDBList|UHF/);
-    for (const label of labels.filter((l) => !['Add playlist', 'Rate the app'].includes(l))) {
+    for (const label of labels.filter((l) => !['Add playlist', 'Themes and icons', 'Rate the app'].includes(l))) {
       await settings.locator('.ix-line', { hasText: label }).first().click();
       await expect(settings.locator('.ix-ftitle'), label).toHaveText(label);
       expect((await settings.locator('.ix-body').innerText()).trim().length, `${label} has content`).toBeGreaterThan(10);

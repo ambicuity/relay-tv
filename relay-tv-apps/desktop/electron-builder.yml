@@ -11,6 +11,8 @@ files:
   - main.cjs
   - store.cjs
   - tool-process.cjs
+  - purchase.cjs
+  - receipt.cjs
   - preload.cjs
   - provider.cjs
   - storage.cjs

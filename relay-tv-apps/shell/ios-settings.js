@@ -86,12 +86,14 @@
     var g = group(groups, 'Profiles'), P = window.__relayProfiles; if (!g) return [];
     return [Object.assign({}, g, { title: '' }), { footer: 'Shows the profiles each time the app starts. A profile with a PIN always asks.', rows: [toggle('Ask who’s watching', 'user-round-check', P.askOnLaunch(), function () { P.setAskOnLaunch(!P.askOnLaunch()); c.setState({}); })] }];
   }
+  function isLocked() { return !window.__relayPro.isUnlocked(); }
   function userInterface(c) {
     var layout = (c.state.P || {}).epgLayout === 'Grid' ? 'Grid' : 'List';
     return [
       { title: 'Home', rows: [link('Home sections', 'house', function () { c.setState({ settings: false, sub: null, subStack: [], cust: true, tab: 'home', screen: null, cat: null }); }), pick('When the app opens', 'rocket', 'launch')] },
       { title: 'Titles', footer: 'Grouping shows one poster for the versions of a title (languages, qualities). Hold the poster to choose another version.', rows: [onOff('Group similar items', 'layers', 'groupSimilar'), onOff('Clean up names', 'sparkles', 'cleanNames', 'Hides tags such as “EN -” and “4K”')] },
-      { title: 'Theme', rows: radios('theme') },
+      { title: 'Theme', footer: isLocked() ? 'System follows your iPhone. Light, Dark and the colours come with Relay Pro.' : '', rows: radios('theme').map(function (r) { return isLocked() && r.label !== 'System' ? Object.assign({}, r, { hint: 'Relay Pro', click: window.__relayPro.openPage }) : r; })
+        .concat([link('Colours and app icon', 'palette', function () { window.__relayProPicker.open(); }, { value: O().get('accent') })]) },
       { title: 'EPG style', rows: radios('epgStyle') },
       { title: 'EPG layout', rows: ['List', 'Grid'].map(function (v) { return { label: v, icon: '', isRadio: true, showLabel: true, rRing: v === layout ? 'var(--ix-accent)' : '#8a8a8e', rDot: v === layout ? 'var(--ix-accent)' : 'transparent', click: function () { c.setP('epgLayout', v); } }; }) },
     ];

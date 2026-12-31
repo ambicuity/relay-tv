@@ -262,8 +262,8 @@ const MOBILE_DATA_HOOKS = [
   ["push(screen) { this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }", "push(screen) { if (__RD && screen === 'guide') return this.setTab('live'); this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }"],
 ];
 
-const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-source-match.js', 'ios-sources.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-ad-policy.js', 'ios-paywall.js', 'ios-ads.js', 'ios-settings.js', 'ios-ui.js'];
-const IOS_STYLES = ['ios-ui.css', 'ios-player.css', 'ios-paywall.css', 'ios-sources.css'];
+const IOS_SCRIPTS = ['backup.js', 'pro-looks.js', 'pro-store.js', 'pro-page.js', 'pro-picker.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-source-match.js', 'ios-sources.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-ad-policy.js', 'ios-ads.js', 'ios-settings.js', 'ios-ui.js'];
+const IOS_STYLES = ['ios-ui.css', 'ios-player.css', 'pro-page.css', 'pro-picker.css', 'ios-sources.css'];
 const TARGETS = [
   {
     name: 'desktop',
@@ -280,6 +280,8 @@ const TARGETS = [
       '<link rel="stylesheet" href="./shell/theme.css">',
       '<script src="./shell/theme.js"></script>',
       '<script src="./shell/desktop-features.js"></script>',
+      '<link rel="stylesheet" href="./shell/pro-page.css">', '<link rel="stylesheet" href="./shell/pro-picker.css">', '<link rel="stylesheet" href="./shell/mac-pro.css">',
+      ...['pro-looks', 'pro-store', 'pro-page', 'pro-picker', 'mac-pro'].map((f) => `<script src="./shell/${f}.js"></script>`),
       '<script src="./shell/design-menus.js"></script>',
       '<script src="./shell/downloads.js"></script>',
       '<script src="./shell/library-state.js"></script>',
@@ -357,7 +359,7 @@ const TARGETS = [
       '<script src="./shell/playlist-switch.js"></script>',
       '<script src="./shell/dvr-ui.js"></script>',
     ],
-    shell: ['error-reports.js', 'channel-overrides.js', 'guide-actions.js', 'home-recs.js', 'new-episodes.js', 'backup.js', 'settings-extras.js', 'playlist-switch.js', 'dvr-ui.js', 'channel-number.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'desktop-shell.css', 'desktop-shell.js', 'theme.css', 'theme.js', 'desktop-features.js', 'design-menus.js', 'downloads.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'media-common.js', 'media-jellyfin.js', 'media-plex.js', 'media-server.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'storage.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'setting-rows.js', 'playlist-types.js', 'art-url.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'native-cues.js', 'native-video.js', 'frame-rate.js', 'video-settings.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
+    shell: ['error-reports.js', 'channel-overrides.js', 'guide-actions.js', 'home-recs.js', 'new-episodes.js', 'backup.js', 'settings-extras.js', 'playlist-switch.js', 'dvr-ui.js', 'channel-number.js', 'dc-resources.js', 'dc-bridge.js', 'profiles.js', 'desktop-shell.css', 'desktop-shell.js', 'theme.css', 'theme.js', 'desktop-features.js', 'pro-looks.js', 'pro-store.js', 'pro-page.js', 'pro-page.css', 'pro-picker.js', 'pro-picker.css', 'mac-pro.js', 'mac-pro.css', 'design-menus.js', 'downloads.js', 'library-state.js', 'provider-client.js', 'provider-store.js', 'media-common.js', 'media-jellyfin.js', 'media-plex.js', 'media-server.js', 'provider-runtime.js', 'm3u.js', 'playlists.js', 'epg.js', 'reminders.js', 'dvr-timers.js', 'storage.js', 'account-status.js', 'playlist-health.js', 'tmdb.js', 'hdr.js', 'title-details.js', 'progress.js', 'catalog-ui.js', 'i18n.js', 'onboarding.css', 'onboarding.js', 'dropdown.css', 'dropdown.js', 'setting-rows.js', 'playlist-types.js', 'art-url.js', 'channel-logos.js', 'live-data.js', 'search-filters.js', 'recommend.js', 'import-hook.js', 'player.css', 'player-ui.css', 'player-prefs.js', 'secrets.js', 'keys.js', 'trakt.js', 'integrations.js', 'vpn-catalog.js', 'vpn.js', 'vpn-setup-ui.js', 'vpn-lifecycle.js', 'xmltv.js', 'xmltv-sources.js', 'pair.css', 'pair.js', 'pair-ui.js', 'profiles.css', 'profiles-ui.js', 'subtitles.js', 'subsource.js', 'player-cast.js', 'native-cues.js', 'native-video.js', 'frame-rate.js', 'video-settings.js', 'player.js', 'sleep-timer.js', 'player-ui.js', 'boot.js'],
     bootGate: true,
     dataHooks: DESKTOP_DATA_HOOKS,
     stageTo: path.join(ROOT, 'desktop', 'www'),

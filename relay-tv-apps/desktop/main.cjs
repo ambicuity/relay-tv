@@ -154,6 +154,25 @@ function createWindow() {
   return win;
 }
 
+// Relay Pro exists only where Apple sells it. It listens from the start: Apple may deliver a purchase at any time.
+if (isStoreBuild) {
+  const { createPurchase, createDockIcon } = require('./purchase.cjs');
+  // RELAY_TEST_STORE: a stand-in for the App Store, for tests from the source only.
+  const store = !app.isPackaged && process.env.RELAY_TEST_STORE ? require(process.env.RELAY_TEST_STORE) : require('electron').inAppPurchase;
+  const purchase = createPurchase({ store, file: path.join(app.getPath('userData'), 'pro.json'), notify: (owned) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('relay:pro-owned', owned)) });
+  const dockIcon = createDockIcon({ app, folder: path.join(__dirname, 'pro-icons') });
+  ipcMain.handle('relay:pro', (_event, op, payload) => {
+    switch (op) {
+      case 'status': return purchase.status();
+      case 'price': return purchase.price();
+      case 'buy': return purchase.buy();
+      case 'restore': return purchase.restore();
+      case 'icon': return dockIcon.set(payload, purchase.status().owned);
+      default: throw new Error(`relay:pro: unknown op ${String(op)}`);
+    }
+  });
+}
+
 ipcMain.handle('relay:provider', async (_event, op, payload) => {
   switch (op) {
     case 'connect': return provider.connect(payload || {});

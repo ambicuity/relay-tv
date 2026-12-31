@@ -312,6 +312,7 @@
         var available = ['Home sections', 'Show favorites', 'Favorites first', 'Sidebar icon size', 'Accent color', 'Artwork size', 'System', 'Light', 'Dark', 'Colorful', 'Greyscale', 'Grid', 'List'];
         data.groups = data.groups.map(function (group) { return Object.assign({}, group, { rows: group.rows.filter(function (row) { return available.indexOf(row.label) !== -1; }) }); }).filter(function (group) { return group.rows.length; });
       }
+      if (window.__relayMacPro) data.groups = window.__relayMacPro.groups(s.tab, data.groups, link);
       if (s.tab === 'playlists') {
         loadAccount(false);
         var lib = window.__relayLive, server = account.data && account.data.server || '';

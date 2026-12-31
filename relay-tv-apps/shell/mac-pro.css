@@ -1,0 +1,30 @@
+/* The Relay Pro pages (shell/pro-page.css, shell/pro-picker.css) as windows in the Mac App Store version. */
+.pro-mac { --ix-accent: var(--pro-accent, #ff9f0a); --ix-ink: var(--pro-ink, #1a1200); --ix-link: var(--pro-link, #ffb340);
+  --ix-text: #ececee; --ix-soft: #a5a5ad; --ix-bg: #232327; --ix-card: #17171a; --ix-raised: #4a4a50; --ix-press: #35353a; --ix-off: #5a5a61; --ix-grey: #98989f; --ix-glass: 58,58,64; --ix-line: 255,255,255; color: var(--ix-text); }
+html[data-relay-theme="light"] .pro-mac { --ix-text: #1d1d22; --ix-soft: #64646f; --ix-bg: #f6f6f9; --ix-card: #fff; --ix-raised: #fff; --ix-press: #e6e6ec; --ix-off: #c7c7cc; --ix-grey: #8a8a8e; --ix-glass: 253,253,255; --ix-line: 0,0,0; }
+.pro-mac { display: flex; align-items: center; justify-content: center; }
+.pro-mac .ix-i { width: 20px; height: 20px; flex: none; background: currentColor; -webkit-mask: center/contain no-repeat; mask: center/contain no-repeat; }
+.pro-mac .ix-dim { position: absolute; inset: 0; background: rgba(0,0,0,.5); animation: proFade .2s both; }
+.pro-mac .ix-full { position: relative; box-sizing: border-box; border-radius: 22px; background: var(--ix-bg); box-shadow: 0 0 0 .5px rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.45); animation: proIn .34s cubic-bezier(.2,.8,.2,1) both; }
+.pro-mac .ix-back { position: absolute; top: 16px; left: 16px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ix-press); color: var(--ix-text); } .pro-mac .ix-back .ix-i { width: 15px; height: 15px; }
+.pro-mac button:not(:disabled):hover { filter: brightness(1.07); }
+
+/* The page that sells it: a Mac window hangs from the top instead of a phone. */
+.pro-mac .ixb { --ixb-ad: 0px; --ixb-down: 26px; width: min(540px, calc(100vw - 48px)); height: min(650px, calc(100vh - 48px)); }
+.pro-mac .ixb-body { overflow: hidden auto; border-radius: 22px 22px 0 0; }
+.pro-mac .ixb-stage { width: 344px; height: clamp(120px, 27vh, 212px); margin-bottom: 34px; }
+.pro-mac .ixb-phone { inset: -110px 0 0; padding: 0 5px 5px; border-radius: 0 0 16px 16px; background: #48484d; } .pro-mac .ixb-screen { border-radius: 0 0 12px 12px; }
+.pro-mac .ixb-shelf i { width: 76px; height: 92px; } .pro-mac .ixb-shelf { padding-left: 14px; } .pro-mac .ixb-shelf i:nth-child(3) { flex: 1; }
+.pro-mac .ixb-tabs { left: 60px; right: 60px; bottom: 12px; }
+.pro-mac .ixb h1 { font-size: 27px; } .pro-mac .ixb p { font-size: 14.5px; line-height: 20px; } .pro-mac .ixb ul { width: max-content; max-width: 100%; margin: 20px auto 0; gap: 11px; } .pro-mac .ixb li { font-size: 14.5px; line-height: 20px; } .pro-mac .ixb li .ix-i { width: 19px; height: 19px; }
+.pro-mac .ixb-foot { max-width: 340px; padding-bottom: 14px; } .pro-mac .ixb[data-phase="done"] .ixb-foot { padding-bottom: 14px; } .pro-mac .ixb .ixb-buy { height: 44px; font-size: 15px; } .pro-mac .ixb .ixb-restore { height: 38px; font-size: 13.5px; }
+
+.pro-mac .ixb-old { top: calc(clamp(120px, 27vh, 212px) + 34px); }
+/* Themes and icons */
+.pro-mac .ixk { width: min(620px, calc(100vw - 48px)); max-height: min(640px, calc(100vh - 48px)); }
+.pro-mac .ixk-body { padding: 0 34px 26px; } .pro-mac .ixk h1 { padding-top: 19px; font-size: 16px; } .pro-mac .ixk h2 { font-size: 14px; } .pro-mac .ixk-grid { grid-template-columns: repeat(4, 1fr); gap: 18px 12px; }
+.pro-mac .ixk-icons .ixk-pic { width: 82px; height: 82px; margin: -6px; box-shadow: none; } .pro-mac .ixk .ixk-icons .ixk-on .ixk-pic { box-shadow: 0 0 0 2.5px var(--ix-accent); border-radius: 20px; } .pro-mac .ixk-icons .ixk-badge { right: 0; bottom: 0; }
+.pro-mac .ixk-offer { max-width: 340px; } .pro-mac .ixk .ixk-offer button { height: 44px; font-size: 15px; }
+@keyframes proFade { from { opacity: 0; } }
+@keyframes proIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .pro-mac .ix-full, .pro-mac .ix-dim { animation: none; } }

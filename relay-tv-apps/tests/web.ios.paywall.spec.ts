@@ -1,4 +1,4 @@
-// The page that sells "Remove ads" on the iPhone (shell/ios-paywall.js): what it says, every answer the App
+// The page that sells Relay Pro on the iPhone (shell/pro-page.js): what it says, every answer the App
 // Store can give, every iPhone size, and its movement.
 import { expect, test } from '@playwright/test';
 import { collectErrors } from './helpers';
@@ -7,13 +7,13 @@ import { type W, buyButton, calls, open, openSettings, paywall, room, row, saved
 import { routeIosLibrary } from './fixtures/ios-library.mjs';
 
 const SIZES = { 'iPhone SE (1st)': [320, 568], 'iPhone SE': [375, 667], 'iPhone mini': [375, 812], iPhone: [393, 852], 'iPhone Pro Max': [440, 956], sideways: [844, 390] } as const;
-const GONE = 'The ads are gone';
+const GONE = 'Congratulations, you’re Pro';
 
 test.setTimeout(45_000);
 test.use({ actionTimeout: 8_000 });
-test.describe('iPhone Remove ads page', () => {
+test.describe('iPhone Relay Pro page', () => {
   let errors: ReturnType<typeof collectErrors>;
-  const show = async (page: any, options: object = {}) => { await open(page, saved({}), options); await openSettings(page); await row(page, 'Remove ads').click(); await expect(paywall(page)).toBeVisible(); };
+  const show = async (page: any, options: object = {}) => { await open(page, saved({}), options); await openSettings(page); await row(page, 'Get Relay Pro').click(); await expect(paywall(page)).toBeVisible(); };
   test.beforeEach(async ({ page, context }) => { await routeIosLibrary(context); errors = collectErrors(page); });
   test.afterEach(() => expect(errors.errors.filter((e) => !/3001|404 \(Not Found\)|\((net::ERR_ABORTED|cancelled)\)$/.test(e))).toEqual([]));
 
@@ -22,11 +22,11 @@ test.describe('iPhone Remove ads page', () => {
 
     test('says what you get and the App Store’s price, and buys nothing by itself', async ({ page }) => {
       await show(page);
-      for (const text of ['Watch without ads', 'No banner at the bottom of the screen', 'No full-screen ads', 'No subscription', 'other iPhones']) await expect(paywall(page).getByText(text).first()).toBeVisible();
+      for (const text of ['Pay once', 'No ads', 'Every theme', 'Every app icon', 'no subscription', 'iPhone and Mac']) await expect(paywall(page).getByText(text).first()).toBeVisible();
       await expect(buyButton(page)).toBeEnabled(); expect(await calls(page)).not.toContain('buy');
       await expect.poll(() => room(page), 'no real ad on this page').toBe(0);
       await paywall(page).getByRole('button', { name: 'Close' }).click(); await expect(paywall(page)).toHaveCount(0);
-      await expect(row(page, 'Remove ads')).toBeVisible(); await expect.poll(() => room(page)).toBe(84);
+      await expect(row(page, 'Get Relay Pro')).toBeVisible(); await expect.poll(() => room(page)).toBe(84);
     });
 
     test('waits for the App Store, buys once, then thanks', async ({ page }) => {
@@ -36,7 +36,7 @@ test.describe('iPhone Remove ads page', () => {
       await page.evaluate(() => (window as W).__finish({ owned: true }));
       await expect(paywall(page).getByText(GONE)).toBeVisible(); await expect(paywall(page).getByRole('button', { name: 'Restore purchase' })).toHaveCount(0);
       await paywall(page).getByRole('button', { name: 'Done' }).click(); await expect(paywall(page)).toHaveCount(0);
-      await row(page, 'Ads removed').click(); await expect(paywall(page).getByText(GONE)).toBeVisible(); // to look at again
+      await row(page, 'Relay Pro').click(); await expect(paywall(page).getByText(GONE)).toBeVisible(); // to look at again
     });
 
     test('a cancelled purchase goes back to the offer without a word', async ({ page }) => {
@@ -58,7 +58,7 @@ test.describe('iPhone Remove ads page', () => {
 
     test('a purchase that finishes after the page was closed is still reported', async ({ page }) => {
       await show(page, { slowBuy: true }); await buyButton(page).click(); await paywall(page).getByRole('button', { name: 'Close' }).click();
-      await page.evaluate(() => (window as W).__finish({ owned: true })); await expect(page.getByText('Ads removed. Thank you!')).toBeVisible();
+      await page.evaluate(() => (window as W).__finish({ owned: true })); await expect(page.getByText('Relay Pro is active. Thank you!')).toBeVisible();
     });
 
     test('without a price nothing can be bought until the App Store answers', async ({ page }) => {
@@ -75,12 +75,12 @@ test.describe('iPhone Remove ads page', () => {
 
     test('a page opened again during a purchase still waits for it and says how it ended', async ({ page }) => {
       await show(page, { slowBuy: true }); await buyButton(page).click(); await paywall(page).getByRole('button', { name: 'Close' }).click(); await expect(paywall(page)).toHaveCount(0);
-      await row(page, 'Remove ads').click(); await expect(paywall(page).getByRole('button', { name: 'Waiting for the App Store' })).toBeDisabled();
+      await row(page, 'Get Relay Pro').click(); await expect(paywall(page).getByRole('button', { name: 'Waiting for the App Store' })).toBeDisabled();
       await page.evaluate(() => (window as W).__finish({ isPending: true })); await expect(paywall(page).getByRole('status')).toContainText('approv'); await expect(buyButton(page)).toBeEnabled();
     });
 
     test('a refund for someone who already owned it at the start brings the offer back with its price', async ({ page }) => {
-      await open(page, saved({}), { owned: true }); await openSettings(page); await row(page, 'Ads removed').click(); await expect(paywall(page).getByText(GONE)).toBeVisible();
+      await open(page, saved({}), { owned: true }); await openSettings(page); await row(page, 'Relay Pro').click(); await expect(paywall(page).getByText(GONE)).toBeVisible();
       await page.evaluate(() => (window as W).__fire('shop.owned', { owned: false })); await expect(buyButton(page)).toBeEnabled();
     });
 
@@ -107,7 +107,7 @@ test.describe('iPhone Remove ads page', () => {
         await page.setViewportSize({ width, height });
         for (const night of [false, true]) {
           await page.evaluate((on) => document.documentElement.classList.toggle('ix-night', on), night);
-          for (const label of ['Remove ads for $0.99', 'Restore purchase', 'Close']) {
+          for (const label of ['Get Relay Pro for $0.99', 'Restore purchase', 'Close']) {
             const box = (await paywall(page).getByRole('button', { name: label }).boundingBox())!;
             expect(box.y, `${name}: ${label}`).toBeGreaterThanOrEqual(0); expect(box.y + box.height, `${name}: ${label}`).toBeLessThanOrEqual(height); expect(box.height, `${name}: ${label}`).toBeGreaterThanOrEqual(40);
           }

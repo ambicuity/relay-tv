@@ -2,7 +2,7 @@
    the app icon. `link` is the same orange, deep enough for text on white; `ink` is text on orange.
    Sizes are points measured on a 390×844 screen;
    --ix-top is the height of the status bar area (47 there, 59 with a Dynamic Island). */
-:root { --ix-top: 47px; --ix-accent: #ff9f0a; --ix-link: #a65f00; --ix-ink: #1a1200;
+:root { --ix-top: 47px; --ix-accent: #ff9f0a; --ix-accent-rgb: 255,159,10; --ix-link: #a65f00; --ix-ink: #1a1200;
   --ix-tile: #24272d; --ix-now: #fff0d6; --ix-now-past: #ffd998; --ix-bg: #f2f2f7; --ix-grey: #8a8a8e;
   --ix-text: #000; --ix-soft: #6e6e73; --ix-card: #fff; --ix-raised: #fff; --ix-press: #ececf0; --ix-rule: #e8e8e9; --ix-off: #c7c7cc; --ix-chip: #1c1c1e; --ix-row: #f8f9fd; --ix-logo: #f2f3f7; --ix-blank: #dedee3;
   --ix-glass: 253,253,255; --ix-line: 0,0,0; --ix-rim: .95; --ix-rest: #ffefd6; --ix-lifted: #fffdf9; --ix-haze: 242,242,247; }
@@ -47,7 +47,7 @@ html:not(.relay-ios) .ix-tabs { bottom: 21px; }
 .ix-tab .ix-i { width: 23px; height: 23px; }
 .ix-tab span { font-size: 10px; font-weight: 500; letter-spacing: .01em; line-height: 12px; }
 .ix-lens { position: absolute; top: 4px; left: 0; height: 54px; border-radius: 27px; overflow: hidden; pointer-events: none; background: var(--ix-rest); box-shadow: 0 0 0 rgba(0,0,0,0); transition: background .22s, box-shadow .22s; }
-.ix-lens[data-up] { background: var(--ix-lifted); box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--ix-rim)), inset 0 -6px 14px rgba(255,159,10,.16), 0 6px 20px rgba(0,0,0,.16); }
+.ix-lens[data-up] { background: var(--ix-lifted); box-shadow: inset 0 0 0 1px rgba(255,255,255,var(--ix-rim)), inset 0 -6px 14px rgba(var(--ix-accent-rgb),.16), 0 6px 20px rgba(0,0,0,.16); }
 .ix-lens-in { position: absolute; top: -4px; left: 0; height: 62px; display: flex; align-items: center; padding: 4px; box-sizing: border-box; } .ix-lens .ix-tab { color: var(--ix-accent); } .ix-lens .ix-tab span { color: var(--ix-link); }
 
 /* ---- moving pages (shell/ios-motion.js) ---- */

@@ -61,16 +61,16 @@
 .ixp-tag { min-width: 0; margin-left: 10px; padding: 3px 9px; border-radius: 8px; background: var(--ixp-card); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ixp-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px calc(24px + env(safe-area-inset-bottom)); } .ixp-body::-webkit-scrollbar { display: none; }
 .ixp-body h2 { margin: 8px 0 10px; font-size: 19px; font-weight: 600; letter-spacing: -.015em; }
-.ixp-body .ix-guides { padding: 0; } .ixp-body .ix-gnow, .ixp-body .ix-t2 { color: #fff; } .ixp-body .ix-fill { background: rgba(255,159,10,.2); } .ixp-body .ix-cap { padding-left: 4px; } .ixp-body .ix-gline, .ixp-body .ix-sub { color: var(--ixp-grey); }
+.ixp-body .ix-guides { padding: 0; } .ixp-body .ix-gnow, .ixp-body .ix-t2 { color: #fff; } .ixp-body .ix-fill { background: rgba(var(--ix-accent-rgb),.2); } .ixp-body .ix-cap { padding-left: 4px; } .ixp-body .ix-gline, .ixp-body .ix-sub { color: var(--ixp-grey); }
 .ixp-body .ix-art { background-color: var(--ixp-card); }
 .ixp-playing .ix-art::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.6); } .ixp-here { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; color: var(--ix-accent); } .ixp-here .ix-i { width: 38px; height: 38px; }
-.ixp-eps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; } .ixp-ep { display: flex; align-items: center; gap: 12px; padding: 7px; border-radius: 15px; background: var(--ixp-card); transition: transform .15s; } .ixp-ep:active { transform: scale(.975); } .ixp-on { background: rgba(255,159,10,.2); } .ixp-on span { color: var(--ix-accent); }
+.ixp-eps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; } .ixp-ep { display: flex; align-items: center; gap: 12px; padding: 7px; border-radius: 15px; background: var(--ixp-card); transition: transform .15s; } .ixp-ep:active { transform: scale(.975); } .ixp-on { background: rgba(var(--ix-accent-rgb),.2); } .ixp-on span { color: var(--ix-accent); }
 .ixp-still { width: 112px; height: 63px; flex: none; border-radius: 10px; } .ixp-etext { flex: 1; min-width: 0; } .ixp-etext b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 19px; } .ixp-etext > span { font-size: 13px; color: var(--ixp-grey); }
 .ixp-on .ixp-etext > span { color: var(--ix-accent); }
 .ixp-wait { display: flex; align-items: center; gap: 10px; padding: 14px 0; font-size: 14px; color: var(--ixp-grey); }
 
 /* The shared overlay (shell/player-ui.js) keeps its settings panel, lock, spinner and notices here. */
-html.relay-iphone { --rp-accent: #ff9f0a; }
+html.relay-iphone { --rp-accent: var(--ix-accent); }
 .relay-iphone .rp-gestures, .relay-iphone .rp-cluster, .relay-iphone .rp-scrub, .relay-iphone .rp-indicator { display: none; }
 .relay-iphone .rp-chip.rp-on { color: var(--ix-ink); }
 .relay-iphone .rp-portrait .rp-panel-backdrop { position: fixed; } .relay-iphone .rp-portrait .rp-panel, .relay-iphone .rp-portrait .rp-panel.rp-tall { position: fixed; top: auto; bottom: 0; max-height: 68vh; border-radius: 30px 30px 0 0; }

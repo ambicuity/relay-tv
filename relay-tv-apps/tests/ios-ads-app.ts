@@ -17,9 +17,9 @@ export const watchVideo = async (page: Page, ms: number) => {
 };
 export const saved = (over: object) => ({ launches: 5, firstAt: Date.now() - 10 * 864e5, fullAt: 0, freeUntil: 0, goodVideos: 0, ratedAt: 0, ratedVersion: '', ...over });
 
-/** On the page that sells it (shell/ios-paywall.js). */
-export const paywall = (page: Page) => page.getByRole('dialog', { name: 'Remove ads' });
-export const buyButton = (page: Page) => paywall(page).getByRole('button', { name: 'Remove ads for $0.99' });
+/** On the page that sells Relay Pro (shell/pro-page.js). */
+export const paywall = (page: Page) => page.getByRole('dialog', { name: 'Relay Pro' });
+export const buyButton = (page: Page) => paywall(page).getByRole('button', { name: 'Get Relay Pro for $0.99' });
 export const open = async (page: Page, ads: object = saved({}), options: object = {}) => {
   await page.addInitScript(([record, opts]: W) => {
     const w = window as W, listeners: W = {}, calls: string[] = (w.__calls = []), log = (name: string, value: unknown = {}) => (arg?: W) => { calls.push(arg && arg.kind ? name + ':' + arg.kind : name); return Promise.resolve(value); };
@@ -28,7 +28,7 @@ export const open = async (page: Page, ads: object = saved({}), options: object 
     w.__fire = (event: string, value: W) => listeners[event](value);
     w.RelayTestPlugins = {
       RelayAds: { addListener: on('ads'), start: () => { calls.push('start'); return Promise.resolve({ canRequest: opts.consent !== false && !(opts.offline && !w.__online), hasChoices: true }); }, showBanner: (a: W) => { calls.push('banner' + (a.isDark ? ':dark' : '')); setTimeout(() => listeners['ads.banner']({ height: 84 }), 0); return Promise.resolve(); }, hideBanner: log('hide'), showFull: (a: W) => { calls.push('full:' + a.kind); if (opts.slow) return new Promise(() => {}); listeners['ads.shown']({}); return opts.leaves ? new Promise(() => {}) : Promise.resolve({ shown: true }); }, cancelFull: log('cancel'), showRewarded: log('rewarded', { earned: true }), showChoices: log('choices') },
-      RelayPurchase: { addListener: on('shop'), status: () => { calls.push('status'); return w.__late ? new Promise((r) => { w.__answer = () => r({ owned: false }); }) : Promise.resolve({ owned: !!opts.owned }); }, price: () => { calls.push('price'); if (opts.latePrice) return new Promise((yes) => { w.__price = () => yes({ price: '$0.99' }); }); return Promise.resolve({ price: opts.noPrice && !w.__online ? '' : '$0.99' }); }, buy: () => { calls.push('buy'); if (opts.slowBuy) return new Promise((yes) => { w.__finish = yes; }); return opts.refuse ? Promise.reject(new Error('The App Store said no.')) : Promise.resolve({ owned: !opts.pending, isPending: !!opts.pending }); }, restore: log('restore', { owned: !!opts.restores }), askRating: log('rating') },
+      RelayPurchase: { addListener: on('shop'), status: () => { calls.push('status'); return w.__late ? new Promise((r) => { w.__answer = () => r({ owned: false }); }) : Promise.resolve({ owned: !!opts.owned }); }, price: () => { calls.push('price'); if (opts.latePrice) return new Promise((yes) => { w.__price = () => yes({ price: '$0.99' }); }); return Promise.resolve({ price: opts.noPrice && !w.__online ? '' : '$0.99' }); }, buy: () => { calls.push('buy'); if (opts.slowBuy) return new Promise((yes) => { w.__finish = yes; }); return opts.refuse ? Promise.reject(new Error('The App Store said no.')) : Promise.resolve({ owned: !opts.pending, isPending: !!opts.pending }); }, restore: log('restore', { owned: !!opts.restores }), askRating: log('rating'), setIcon: (a: W) => { calls.push('icon:' + a.name); return opts.refuseIcon ? Promise.reject(new Error('No icon today.')) : Promise.resolve(); } },
       App: { addListener: on('app') },
     };
   }, [ads, options] as const);

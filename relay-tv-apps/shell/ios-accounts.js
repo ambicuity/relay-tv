@@ -168,6 +168,8 @@
       sync: sync, switchTo: switchTo, remove: remove, edit: edit, origins: origins, adopt: adopt,
       list: function () { return state.accounts.map(publicView); },
       active: function () { return state.accounts.filter(function (a) { return a.id === state.active; }).map(publicView)[0] || null; },
+      /** The titles last downloaded for a playlist, or null (never opened on this phone). */
+      library: function (id) { find(id); return cached(function () { return libraries.get(id); }, null); },
       /** For the edit form: the address and user name, never the password. */
       details: function (id) { var a = find(id); return { name: a.name, url: a.url, user: a.user, type: a.type }; },
       onChange: function (fn) { listeners.push(fn); },

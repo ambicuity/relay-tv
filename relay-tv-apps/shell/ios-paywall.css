@@ -1,0 +1,72 @@
+/* The "Remove ads" page of the iPhone app (shell/ios-paywall.js), in the theme of shell/ios-ui.css.
+   --ixb-ad is the height of the ad on the little phone: what the screen gains when it is gone;
+   --ixb-down is how far the phone comes down then, into the place of the list. */
+.ixb-root { position: fixed; inset: 0; z-index: 2000; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ixb { --ixb-ad: 40px; --ixb-down: 9vh; display: flex; flex-direction: column; outline: 0; }
+.ixb button { margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ixb-root [hidden] { display: none !important; }
+.ixb-close { z-index: 3; padding: 0; } .ixb-close .ix-i { width: 20px; height: 20px; }
+.ixb-body { position: relative; flex: 1; min-height: 0; -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); overflow: hidden auto; scrollbar-width: none; } .ixb-body::-webkit-scrollbar { display: none; }
+
+/* ---- the little phone ---- */
+.ixb-stage { position: relative; width: 206px; height: clamp(120px, 31vh, 272px); margin: 0 auto 40px; }
+.ixb-phone { position: absolute; inset: -120px 0 0; padding: 0 7px 7px; border-radius: 0 0 38px 38px; background: #24272d; box-shadow: 0 14px 34px rgba(0,0,0,.16); }
+.ix-night .ixb-phone { background: #48484d; }
+.ixb-screen { position: relative; height: 100%; border-radius: 0 0 31px 31px; overflow: hidden; background: var(--ix-card); }
+.ixb-app { position: absolute; left: 0; right: 0; bottom: var(--ixb-ad); }
+.ixb-shelf { display: flex; gap: 7px; padding: 0 10px 9px; }
+.ixb-shelf i { flex: none; width: 66px; height: 92px; border-radius: 9px; background: linear-gradient(160deg, #e8883a, #8c3b1c); }
+.ixb-shelf i:nth-child(2) { background: linear-gradient(200deg, #3f7f86, #173840); } .ixb-shelf i:nth-child(3) { background: linear-gradient(170deg, #7a5aa6, #35244f); }
+.ixb-shelf:nth-child(3) i { background: linear-gradient(200deg, #4a6596, #1b2744); } .ixb-shelf:nth-child(3) i:nth-child(2) { background: linear-gradient(160deg, #d9b04a, #86561a); } .ixb-shelf:nth-child(3) i:nth-child(3) { background: linear-gradient(170deg, #a34a56, #471a26); }
+.ixb-shelf:nth-child(4) i { background: linear-gradient(170deg, #5a8a5f, #20392a); } .ixb-shelf:nth-child(4) i:nth-child(2) { background: linear-gradient(200deg, #c4646b, #5d2333); } .ixb-shelf:nth-child(4) i:nth-child(3) { background: linear-gradient(160deg, #5c86b8, #1f3557); }
+.ixb-tabs { position: absolute; left: 14px; right: 14px; bottom: 8px; height: 26px; display: flex; align-items: center; justify-content: space-around; border-radius: 13px; background: rgb(var(--ix-glass)); box-shadow: 0 3px 10px rgba(0,0,0,.18); }
+.ixb-tabs b { width: 9px; height: 9px; border-radius: 3px; background: var(--ix-off); } .ixb-tabs b:first-child { background: var(--ix-accent); }
+.ixb-ad { position: absolute; left: 0; right: 0; bottom: 0; height: var(--ixb-ad); box-sizing: border-box; display: flex; align-items: center; gap: 7px; padding: 0 16px 3px; background: var(--ix-press); transform-origin: 12% 100%; }
+.ixb-ad em { padding: 1px 4px; border-radius: 3px; background: var(--ix-grey); color: var(--ix-press); font: 600 9px/12px -apple-system, BlinkMacSystemFont, sans-serif; } .ixb-ad span { flex: 1; height: 6px; border-radius: 3px; background: var(--ix-off); } .ixb-ad u { width: 38px; height: 17px; border-radius: 5px; background: var(--ix-grey); }
+.ixb-seal { position: absolute; left: 50%; bottom: -46px; width: 100px; height: 100px; margin-left: -50px; overflow: visible; visibility: hidden; }
+.ixb-seal circle { fill: var(--ix-accent); stroke: var(--ix-bg); stroke-width: 5; transform-origin: 50px 50px; }
+.ixb-tick { fill: none; stroke: var(--ix-ink); stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+.ixb-rays { stroke: var(--ix-accent); stroke-width: 3.5; stroke-linecap: round; opacity: 0; transform-origin: 50px 50px; }
+
+/* ---- words and buttons ---- */
+.ixb-words { max-width: 440px; margin: 0 auto; padding: 0 26px 18px; box-sizing: border-box; }
+.ixb-old { position: absolute; left: 0; right: 0; top: calc(clamp(120px, 31vh, 272px) + 40px); pointer-events: none; }
+.ixb h1 { margin: 0; outline: 0; font-size: 29px; font-weight: 700; line-height: 34px; letter-spacing: -.022em; text-align: center; text-wrap: balance; }
+.ixb p { margin: 8px 0 0; font-size: 16px; line-height: 22px; color: var(--ix-soft); text-align: center; text-wrap: balance; }
+.ixb ul { margin: 24px 0 0; padding: 0; list-style: none; display: grid; gap: 15px; }
+.ixb li { display: flex; gap: 14px; font-size: 16px; line-height: 21px; letter-spacing: -.01em; } .ixb li .ix-i { width: 21px; height: 21px; color: var(--ix-link); }
+.ixb-foot { flex: none; width: 100%; max-width: 440px; margin: 0 auto; padding: 8px 20px max(10px, calc(env(safe-area-inset-bottom) - 8px)); box-sizing: border-box; text-align: center; }
+.ixb-note { font-size: 14px; line-height: 19px; color: var(--ix-text); text-wrap: balance; } .ixb-note:not(:empty) { padding: 0 6px 11px; animation: ixbNote .24s ease-out; }
+.ixb .ixb-buy { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; border-radius: 27px; background: var(--ix-accent); color: var(--ix-ink); font-size: 17px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; transition: transform .16s, background .24s, color .24s; }
+.ixb-buy:not(:disabled):active { transform: scale(.97); } .ixb .ixb-buy:disabled { background: var(--ix-press); color: var(--ix-soft); cursor: default; }
+.ixb-wait { display: none; width: 19px; height: 19px; box-sizing: border-box; border: 2.5px solid var(--ix-off); border-top-color: var(--ix-accent); border-radius: 50%; animation: ixSpin .8s linear infinite; } .ixb-busy .ixb-wait { display: block; }
+.ixb .ixb-restore { height: 44px; padding: 0 18px; background: none; color: var(--ix-link); font-size: 15px; font-weight: 500; transition: opacity .16s; } .ixb-restore:disabled { opacity: .45; } .ixb-restore:not(:disabled):active { opacity: .55; }
+.ixb button:focus-visible { outline: 3px solid var(--ix-link); outline-offset: 2px; }
+
+/* ---- paid ---- */
+.ixb[data-phase="done"] .ixb-stage, .ixb[data-phase="done"] .ixb-words:not(.ixb-old) { translate: 0 var(--ixb-down); } .ixb-live .ixb-stage { transition: translate .72s .3s cubic-bezier(.32,.72,0,1); }
+.ixb[data-phase="done"] .ixb-app { transform: translate3d(0,var(--ixb-ad),0); } .ixb[data-phase="done"] .ixb-ad { transform: translate3d(0,140%,0); visibility: hidden; } .ixb[data-phase="done"] .ixb-seal { visibility: visible; }
+.ixb[data-phase="done"] .ixb-foot { padding-bottom: max(24px, calc(env(safe-area-inset-bottom) + 8px)); }
+.ixb-live[data-phase="done"] .ixb-ad { animation: ixbDrop .52s cubic-bezier(.5,0,.9,.55) both; }
+.ixb-live[data-phase="done"] .ixb-app { animation: ixbSettle .72s .4s cubic-bezier(.3,1.35,.5,1) both; }
+.ixb-live[data-phase="done"] .ixb-seal circle { animation: ixbSeal .46s .82s cubic-bezier(.3,1.5,.5,1) both; }
+.ixb-live[data-phase="done"] .ixb-tick { animation: ixbTick .34s 1.08s cubic-bezier(.4,0,.2,1) both; }
+.ixb-live[data-phase="done"] .ixb-rays { animation: ixbRays .62s 1.04s ease-out both; }
+@keyframes ixbDrop { 0% { transform: none; visibility: visible; } 28% { transform: rotate(5deg); } 100% { transform: translate3d(0,150%,0) rotate(13deg); visibility: visible; } }
+@keyframes ixbSettle { from { transform: none; } to { transform: translate3d(0,var(--ixb-ad),0); } }
+@keyframes ixbSeal { from { transform: scale(0); } to { transform: none; } }
+@keyframes ixbTick { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ixbRays { 0% { opacity: 0; transform: scale(.62); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.18); } }
+@keyframes ixbNote { from { opacity: 0; transform: translate3d(0,6px,0); } }
+
+/* Sideways: the phone on the left, words and buttons beside it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ixb.ix-full { inset: 12px 0 0; --ixb-down: 0px; } .ixb-old { left: 50%; right: 24px; top: 22px; }
+  .ixb-body { position: static; -webkit-mask-image: none; mask-image: none; } /* a mask would cut the phone off */
+  .ixb-stage { position: absolute; left: calc(25% - 103px); height: 62vh; margin: 0; }
+  .ixb-body, .ixb-foot { box-sizing: border-box; width: 50%; margin: 0 0 0 50%; padding-right: 24px; max-width: none; } .ixb-body { padding-top: 22px; } .ixb-words { padding: 0 0 12px; }
+  .ixb h1 { font-size: 24px; line-height: 29px; text-align: left; } .ixb p { text-align: left; } .ixb ul { margin-top: 14px; gap: 9px; } .ixb-foot { padding-left: 0; }
+}
+@media (max-width: 350px) { .ixb-stage { width: 172px; } }
+@media (max-height: 700px) and (orientation: portrait) { .ixb-stage { margin-bottom: 26px; } .ixb-old { top: calc(clamp(120px, 31vh, 272px) + 26px); } .ixb[data-phase="done"] .ixb-stage { margin-bottom: 44px; } .ixb h1 { font-size: 26px; line-height: 31px; } .ixb p, .ixb li { font-size: 15px; line-height: 20px; } .ixb ul { margin-top: 18px; gap: 11px; } }
+@media (prefers-reduced-motion: reduce) { .ixb *, .ixb { animation: none !important; transition: none !important; } }

@@ -53,6 +53,7 @@ html:not(.relay-ios) .ix-tabs { bottom: 21px; }
 /* ---- moving pages (shell/ios-motion.js) ---- */
 .ix-ghost { position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: var(--ix-bg); } [data-ix-moving], .ix-ghost { will-change: transform; }
 .ix-full .ix-ghost .ix-body { position: absolute; inset: 0; } [data-ix-moving] { background: var(--ix-bg); }
+.ix-page-ghost { animation: none !important; pointer-events: none; }
 .ix-head-ghost { position: absolute; inset: 0; pointer-events: none !important; }
 .ix-ghost *, [data-screen-label="Home"], [data-screen-label="Category"], [data-screen-label="Library"] { animation: none !important; }
 

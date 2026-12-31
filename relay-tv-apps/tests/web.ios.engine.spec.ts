@@ -90,7 +90,8 @@ for (const [name, url] of [['iPhone', '/ios/index.html'], ['Android', '/mobile/i
     await page.evaluate(() => (window as W).__emit('ended', {}));
     expect(await page.evaluate(() => { const s = (window as W).__relayPlayer.design().state; return [s.paused, s.streamErr]; })).toEqual([false, false]);
     await expect.poll(async () => (await calls(page, 'open')).at(-1).position, { timeout: 5000 }).toBeGreaterThan(30); await expect.poll(() => at(page)).toBeGreaterThan(31);
-    await page.evaluate(() => { const w = window as W; w.__relayPlayer.togglePlay(); w.__emit('waiting', {}); }); expect(await page.evaluate(() => (window as W).__relayPlayer.isBuffering?.() ?? true)).toBe(true);
+    await page.evaluate(() => (window as W).__relayPlayer.togglePlay()); await expect.poll(async () => (await calls(page, 'pause')).length, 'the engine is paused before it runs dry').toBeGreaterThan(0);
+    await page.evaluate(() => (window as W).__emit('waiting', {})); expect(await page.evaluate(() => (window as W).__relayPlayer.isBuffering?.() ?? true)).toBe(true);
     const ready = await page.evaluate(() => new Promise((done) => { (window as W).__relayPlayer.video().addEventListener('canplay', () => done(true), { once: true }); (window as W).__emit('canplay', {}); setTimeout(() => done(false), 1000); })); expect(ready).toBe(true);
   });
 });

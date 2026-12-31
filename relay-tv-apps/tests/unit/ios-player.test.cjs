@@ -81,7 +81,7 @@ test('a playlist is out of date by the chosen interval', () => {
 
 test('names lose provider prefixes and quality tags, never the whole name', () => {
   for (const [raw, clean] of [['EN - The Hunger Games (2012)', 'The Hunger Games (2012)'], ['|DE| Dark', 'Dark'], ['4K-FR - Lupin', 'Lupin'], ['[MULTI] Black Clover', 'Black Clover'], ['MULTI Black Clover', 'Black Clover'],
-    ['Dune 4K HDR', 'Dune'], ['Se7en', 'Se7en'], ['IT - Welcome to Derry', 'Welcome to Derry'], ['X-Men', 'X-Men'], ['UP', 'UP'], ['Catch-22', 'Catch-22'], ['4K', '4K'], ['', '']]) assert.equal(Format.cleanTitle(raw), clean, raw);
+    ['Dune 4K HDR', 'Dune'], ['Se7en', 'Se7en'], ['IT - Welcome to Derry', 'Welcome to Derry'], ['X-Men', 'X-Men'], ['UP', 'UP'], ['Catch-22', 'Catch-22'], ['4K', '4K'], ['FR| Dune', 'Dune'], ['IN | Dune', 'Dune'], ['WALL|E', 'WALL|E'], ['', '']]) assert.equal(Format.cleanTitle(raw), clean, raw);
 });
 
 test('versions of one title share a key; different years do not', () => {

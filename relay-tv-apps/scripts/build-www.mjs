@@ -257,8 +257,8 @@ const MOBILE_DATA_HOOKS = [
   ["push(screen) { this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }", "push(screen) { if (__RD && screen === 'guide') return this.setTab('live'); this.setState({ screen, cat: null, q: '', menu: null }, () => this.resetScroll()); }"],
 ];
 
-const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-ad-policy.js', 'ios-ads.js', 'ios-settings.js', 'ios-ui.js'];
-const IOS_STYLES = ['ios-ui.css', 'ios-player.css'];
+const IOS_SCRIPTS = ['backup.js', 'ios-format.js', 'ios-store.js', 'ios-accounts.js', 'ios-tmdb.js', 'ios-prefs.js', 'ios-options.js', 'ios-scrub.js', 'ios-data.js', 'ios-watch.js', 'ios-source-match.js', 'ios-sources.js', 'ios-motion.js', 'ios-pill.js', 'ios-player.js', 'ios-ad-policy.js', 'ios-paywall.js', 'ios-ads.js', 'ios-settings.js', 'ios-ui.js'];
+const IOS_STYLES = ['ios-ui.css', 'ios-player.css', 'ios-paywall.css', 'ios-sources.css'];
 const TARGETS = [
   {
     name: 'desktop',

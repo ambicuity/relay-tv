@@ -1,0 +1,19 @@
+/* The panel of "Other sources" on the iPhone's title page (shell/ios-sources.js). Dark in both themes, like the
+   page under it. */
+.ixs-root { position: fixed; inset: 0; z-index: 1500; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; color: #fff; }
+.ixs-away { position: absolute; inset: 0; }
+.ixs { position: absolute; width: min(300px, calc(100vw - 72px)); box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; outline: 0; border-radius: 30px; background: rgba(34,32,34,.74); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 0 0 .7px rgba(255,255,255,.17), 0 18px 50px rgba(0,0,0,.42); }
+.ixs-wait { height: 118px; display: flex; align-items: center; justify-content: center; } .ixs-wait .ix-spin { border-color: rgba(255,255,255,.24); border-top-color: #fff; }
+.ixs-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; scrollbar-width: none; } .ixs-list::-webkit-scrollbar { display: none; }
+.ixs-row { position: relative; display: block; width: 100%; margin: 0; padding: 12px 46px 12px 22px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ixs-row + .ixs-row::before { content: ""; position: absolute; top: 0; left: 22px; right: 22px; height: .5px; background: rgba(255,255,255,.18); }
+.ixs-row:active { background: rgba(255,255,255,.1); } .ixs-row:focus-visible { outline: 2px solid var(--ix-accent); outline-offset: -3px; border-radius: 14px; }
+.ixs-row b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; font-weight: 600; line-height: 19px; letter-spacing: -.01em; }
+.ixs-cat { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 17px; color: rgba(255,255,255,.62); } .ixs-cat:empty { display: none; }
+.ixs-tags { display: flex; align-items: center; gap: 7px; margin-top: 7px; min-width: 0; }
+.ixs-badge { flex: none; height: 20px; padding: 0 7px; display: inline-flex; align-items: center; border-radius: 6px; background: rgba(255,255,255,.16); font-size: 11px; font-weight: 600; }
+.ixs-home { flex: 0 1 auto; min-width: 0; display: block; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ixs-home::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--c); }
+.ixs-flag { flex: none; font-size: 17px; line-height: 20px; }
+.ixs-tick { position: absolute; top: 13px; right: 20px; width: 18px; height: 18px; }
+.ixs-head { margin-top: 6px; padding: 14px 22px 4px; border-top: .5px solid rgba(255,255,255,.18); font-size: 13px; font-weight: 600; color: rgba(255,255,255,.62); }
+.ixs-note { padding: 12px 22px 14px; font-size: 13px; line-height: 18px; color: rgba(255,255,255,.72); } .ixs-row ~ .ixs-note { border-top: .5px solid rgba(255,255,255,.18); }

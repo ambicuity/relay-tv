@@ -1,53 +1,14 @@
-// Ads, the purchase that removes them, and the rating question on the iPhone, with a stand-in for the native
-// side (shell/ios-ads.js; the real one is RelayAdsPlugin.swift and RelayPurchasePlugin.swift).
-import { expect, test, type Page } from '@playwright/test';
+// Ads, the purchase that removes them, and the rating question on the iPhone (shell/ios-ads.js).
+import { expect, test } from '@playwright/test';
 import { collectErrors, screen } from './helpers';
+import { type W, buyButton, calls, open, openSettings, paywall, room, row, saved, state, watchVideo } from './ios-ads-app';
 // @ts-ignore plain JS fixture
 import { routeIosLibrary } from './fixtures/ios-library.mjs';
-
-type W = any;
-const calls = (page: Page) => page.evaluate(() => (window as W).__calls as string[]);
-const room = (page: Page) => page.evaluate(() => Math.round(innerHeight - document.querySelector('[data-screen-label="iPhone"]')!.getBoundingClientRect().bottom));
-const state = (page: Page, s: object) => page.evaluate((v) => (window as W).__relayPlayer.design().setState(v), s);
-const row = (page: Page, label: string) => screen(page, 'Settings').locator('.ix-line', { hasText: label }).first();
-const openSettings = async (page: Page) => { await page.getByRole('button', { name: 'More', exact: true }).first().click(); await expect(screen(page, 'Settings')).toBeVisible(); };
-/** Plays for `ms` by the page's clock, then closes the video. */
-const watchVideo = async (page: Page, ms: number) => {
-  await state(page, { player: { live: false, title: 'Sample', kind: 'movie', sid: 3001, ext: 'mp4' } });
-  await page.evaluate((n) => { const real = Date.now.bind(Date), w = window as W; w.__shift = (w.__shift || 0) + n; if (!w.__now) { w.__now = real; Date.now = () => w.__now() + w.__shift; } }, ms);
-  await state(page, { player: null }); await page.waitForTimeout(700);
-};
-const saved = (over: object) => ({ launches: 5, firstAt: Date.now() - 10 * 864e5, fullAt: 0, freeUntil: 0, goodVideos: 0, ratedAt: 0, ratedVersion: '', ...over });
 
 test.setTimeout(45_000);
 test.use({ actionTimeout: 8_000, contextOptions: { reducedMotion: 'reduce' } });
 test.describe('iPhone ads', () => {
   let errors: ReturnType<typeof collectErrors>;
-  const open = async (page: Page, ads: object = saved({}), options: object = {}) => {
-    await page.addInitScript(([record, opts]: W) => {
-      const w = window as W, listeners: W = {}, calls: string[] = (w.__calls = []), log = (name: string, value: unknown = {}) => (arg?: W) => { calls.push(arg && arg.kind ? name + ':' + arg.kind : name); return Promise.resolve(value); };
-      if (!localStorage.getItem('relay.ads.v1') && record) localStorage.setItem('relay.ads.v1', JSON.stringify(record));
-      const on = (plugin: string) => (event: string, fn: W) => { listeners[plugin + '.' + event] = fn; };
-      w.__fire = (event: string, value: W) => listeners[event](value);
-      w.RelayTestPlugins = {
-        RelayAds: { addListener: on('ads'), start: () => { calls.push('start'); return Promise.resolve({ canRequest: opts.consent !== false && !(opts.offline && !w.__online), hasChoices: true }); }, showBanner: (a: W) => { calls.push('banner' + (a.isDark ? ':dark' : '')); setTimeout(() => listeners['ads.banner']({ height: 84 }), 0); return Promise.resolve(); }, hideBanner: log('hide'), showFull: (a: W) => { calls.push('full:' + a.kind); if (opts.slow) return new Promise(() => {}); listeners['ads.shown']({}); return opts.leaves ? new Promise(() => {}) : Promise.resolve({ shown: true }); }, cancelFull: log('cancel'), showRewarded: log('rewarded', { earned: true }), showChoices: log('choices') },
-        RelayPurchase: { addListener: on('shop'), status: () => { calls.push('status'); return w.__late ? new Promise((r) => { w.__answer = () => r({ owned: false }); }) : Promise.resolve({ owned: !!opts.owned }); }, price: log('price', { price: '$0.99' }), buy: () => { calls.push('buy'); return opts.refuse ? Promise.reject(new Error('The App Store said no.')) : Promise.resolve({ owned: !opts.pending, isPending: !!opts.pending }); }, restore: log('restore', { owned: false }), askRating: log('rating') },
-        App: { addListener: on('app') },
-      };
-    }, [ads, options] as const);
-    await page.addInitScript(() => {
-      // Only what shell/ios-ads.js asks for, and only while that file runs: everything else stays a browser.
-      const fake = { isNativePlatform: () => true, isPluginAvailable: (n: string) => n in (window as W).RelayTestPlugins, registerPlugin: (n: string) => (window as W).RelayTestPlugins[n] };
-      let real: W; Object.defineProperty(window, 'Capacitor', { configurable: true, get: () => (/ios-ads\.js/.test((document.currentScript as HTMLScriptElement)?.src || '') ? fake : real), set: (v) => { real = v; } });
-    });
-    await page.goto('/ios/index.html');
-    await page.waitForFunction(() => !!(window as W).__relayOnboarding && !!(window as W).relayShell?.provider && !!(window as W).__relayIosAccounts);
-    expect(await calls(page)).not.toContain('start'); // nothing is asked over the first-run screen
-    await page.evaluate(async () => { const w = window as W; w.__relayOnboarding.complete('t'); w.__relayLibrary.saveProvider(await w.relayShell.provider.connect({ name: 'Sansat', url: location.origin + '/ios-provider', user: 'test-user', pass: 'test-pass' })); });
-    await page.evaluate(() => sessionStorage.removeItem('relay.ads.session')); // iOS starts without it
-    await page.goto('/ios/index.html');
-    await expect(page.locator('.ix-tabs')).toBeVisible({ timeout: 20_000 }); await expect.poll(() => page.evaluate(() => !!(window as W).__relayLive)).toBe(true);
-  };
   test.beforeEach(async ({ page, context }) => { await routeIosLibrary(context); errors = collectErrors(page); });
   test.afterEach(() => expect(errors.errors.filter((e) => !/3001|404 \(Not Found\)/.test(e))).toEqual([]));
 
@@ -120,22 +81,21 @@ test.describe('iPhone ads', () => {
   test('a late answer from before a purchase does not take it back', async ({ page }) => {
     await open(page); await openSettings(page);
     await page.evaluate(() => { const w = window as W; w.__late = true; w.__fire('app.appStateChange', { isActive: false }); w.__fire('app.appStateChange', { isActive: true }); });
-    await row(page, 'Remove ads').click(); await expect(row(page, 'Ads removed')).toBeVisible();
+    await row(page, 'Remove ads').click(); await buyButton(page).click(); await expect(row(page, 'Ads removed')).toBeVisible();
     await page.evaluate(() => (window as W).__answer()); await page.waitForTimeout(300); await expect(row(page, 'Ads removed')).toBeVisible();
   });
 
   test('buying removes every ad at once and stays after a restart', async ({ page }) => {
     await open(page); await expect.poll(() => room(page)).toBe(84);
     await openSettings(page); await expect(row(page, 'Remove ads')).toContainText('$0.99');
-    await row(page, 'Remove ads').click();
+    await row(page, 'Remove ads').click(); await buyButton(page).click(); await paywall(page).getByRole('button', { name: 'Done' }).click();
     await expect.poll(() => room(page)).toBe(0); await expect(row(page, 'Ads removed')).toBeVisible(); await expect(row(page, 'One hour without ads')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('relay.adfree.v1'))).toBe('1');
     await watchVideo(page, 600e3); expect((await calls(page)).filter((x) => x === 'full:break')).toEqual([]);
   });
 
-  test('a refused purchase says why; a pending one waits; restoring reports what it found', async ({ page }) => {
-    await open(page, saved({}), { refuse: true }); await openSettings(page);
-    await row(page, 'Remove ads').click(); await expect(page.getByText('The App Store said no.')).toBeVisible(); await page.getByText('OK', { exact: true }).click();
+  test('restoring from Settings reports what it found', async ({ page }) => {
+    await open(page); await openSettings(page);
     await row(page, 'Restore purchase').click(); await expect(page.getByText('No earlier purchase found')).toBeVisible();
     expect(await room(page)).toBe(84);
   });

@@ -12,7 +12,7 @@
     var name = m ? text.slice(0, m.index).trim() : text;
     return name && m ? { name: name, quality: m[1].toUpperCase() } : { name: text, quality: '' };
   }
-  var PREFIX = /^\s*(?:[|[(]\s*(?:4K|UHD|HD|[A-Z]{2,3}|MULTI|VOD|SERIES)(?:[-\s](?:[A-Z]{2,3}|SUBS?|DUB))?\s*[|\])]|(?:(?:4K|UHD)-)?(?:[A-Z]{2,3}|MULTI|4K|UHD)\s+[-–:]\s|MULTI\s)\s*/;
+  var PREFIX = /^\s*(?:[|[(]\s*(?:4K|UHD|HD|[A-Z]{2,3}|MULTI|VOD|SERIES)(?:[-\s](?:[A-Z]{2,3}|SUBS?|DUB))?\s*[|\])]|(?:(?:4K|UHD)-)?(?:[A-Z]{2,3}|MULTI|4K|UHD)\s+[-–:]\s|(?:[A-Z]{2,3}|MULTI|4K|UHD)\s?\|\s|MULTI\s)\s*/;
   var TAGS = /[\s|\-[(]+(?:4K|UHD|FHD|HDR(?:10\+?)?|HEVC|1080p|2160p|720p|MULTI)[\])]?\s*$/i;
   /** "EN - Dune (2021) 4K" -> "Dune (2021)": without the language prefix and quality tags of the provider. */
   function cleanTitle(raw) {

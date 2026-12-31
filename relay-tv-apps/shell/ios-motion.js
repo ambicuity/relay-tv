@@ -100,6 +100,19 @@
     function done() { if (isDone) return; isDone = true; then(); setTimeout(function () { el.__ixLeaving = false; if (el.isConnected) { move.cancel(); el.style.transform = ''; } }, 60); }
     move.onfinish = done; setTimeout(done, LEAVE_MS + 120); // the page may be in the background
   }
+  /** One title page follows another: the old one, as a lifeless copy, makes way to the left. */
+  function swap(el, change) {
+    if (!el || isOff()) { change(); if (el) toTop(el); return; }
+    var ghost = el.cloneNode(true), from = scrollers(el); lifeless(ghost); ghost.setAttribute('aria-hidden', 'true'); ghost.classList.add('ix-page-ghost'); el.parentElement.insertBefore(ghost, el);
+    scrollers(ghost).forEach(function (n, i) { n.scrollTop = from[i].scrollTop; });
+    change(); toTop(el);
+    var time = { duration: PAGE_MS, easing: EASE }, isDone = false;
+    var enter = el.animate([{ transform: 'translate3d(100%,0,0)' }, { transform: 'none' }], time); ghost.animate([{ transform: 'none' }, { transform: 'translate3d(' + -100 * PARALLAX + '%,0,0)' }], Object.assign({ fill: 'forwards' }, time));
+    function done() { if (isDone) return; isDone = true; ghost.remove(); }
+    enter.onfinish = done; setTimeout(done, PAGE_MS + 200);
+  }
+  function scrollers(el) { return Array.prototype.filter.call(el.children, function (n) { return n.style.overflowY === 'auto'; }); }
+  function toTop(el) { scrollers(el).forEach(function (n) { n.scrollTop = 0; }); }
   function leaving(selector, then) { return function () { leave(selector, then); }; }
   /** A sheet let go before it was pulled far enough. */
   function settle(el) { var from = el.style.transform; el.style.transform = ''; if (from && !isOff()) el.animate([{ transform: from }, { transform: 'none' }], { duration: 260, easing: EASE }); }
@@ -118,5 +131,5 @@
   }, { passive: true });
 
   function lens(tab) { if (window.__relayIosPill) window.__relayIosPill.show(TABS.indexOf(tab)); }
-  window.__relayIosMotion = Object.freeze({ watch: watch, leave: leave, leaving: leaving, settle: settle, step: step, isOff: isOff });
+  window.__relayIosMotion = Object.freeze({ watch: watch, leave: leave, swap: swap, leaving: leaving, settle: settle, step: step, isOff: isOff });
 })();

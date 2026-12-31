@@ -89,10 +89,10 @@
   function reopened(summary) { if (window.__relayLibrary && summary) window.__relayLibrary.saveProvider(summary); location.reload(); }
   function stopPlayer() { if (window.__relayPlayer) window.__relayPlayer.stop(); }
   function nameOf(id) { return (A().list().filter(function (a) { return a.id === id; })[0] || {}).name || 'playlist'; }
-  function switchPlaylist(c, id) {
+  function switchPlaylist(c, id, onFail) {
     c.setState({ menu: null, settings: false, sub: null, subStack: [], iosBusy: 'Opening ' + nameOf(id) + '…' });
     stopPlayer();
-    A().switchTo(id).then(reopened, failed(c, 'Couldn’t open ' + nameOf(id)));
+    A().switchTo(id).then(reopened, function (err) { if (onFail) onFail(); failed(c, 'Couldn’t open ' + nameOf(id))(err); });
   }
   function deletePlaylist(c, id) {
     var name = nameOf(id);
@@ -209,7 +209,7 @@
       sTitle: window.__relayIosSettings.title(c, v.sTitle), play: window.__relayIosPlayer.values(c, v),
     };
     var status = overlay ? v.sbFg : onHero || window.__relayIosOptions.isDark() ? '#fff' : '#000';
-    return Object.assign({}, v, L ? D.lists(c, v) : {}, L ? favorite(c, v) : {}, closing(v), { ios: ios, menuOpen: c.state.menu === 'home', sbFg: status });
+    return Object.assign({}, v, L ? D.lists(c, v) : {}, L ? favorite(c, v) : {}, closing(v), { openSources: function (e) { if (c.state.detail) window.__relayIosSources.open(c, c.state.detail, e.currentTarget && e.currentTarget.getBoundingClientRect ? e.currentTarget : e.target); }, ios: ios, menuOpen: c.state.menu === 'home', sbFg: status });
   }
 
   // ---- start ---------------------------------------------------------------------------------------
@@ -225,6 +225,7 @@
       var from = c.state.player;
       zapping = setTimeout(function () { if (c.state.player === from) play(i); }, wait);
     };
+    window.__relayIosSources.resume(c); // before the first screen of the settings is chosen
     window.__relayIosOptions.install(c);
     window.__relayIosAds.install(c);
     S().onChange(update);
